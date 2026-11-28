@@ -1,9 +1,12 @@
 /**
- * Màn làm việc của 1 đơn — nơi thợ dùng nhiều nhất:
- * bản đồ + dẫn đường, gọi/nhắn khách, tiến độ (vuốt để xác nhận), ảnh trước/sau,
- * báo giá phát sinh, theo dõi khách thanh toán qua app, xem đánh giá & bảo hành.
- * Bản đồ chỉ hiện khi còn phải di chuyển (đã nhận / đang đi); chạm vào để xem toàn màn hình.
- * Đã đến nơi trở đi: bỏ bản đồ, nhường chỗ cho checklist an toàn, ảnh, báo giá.
+ * Màn làm việc của 1 đơn — nơi thợ dùng nhiều nhất.  [B]
+ * Các bước (vuốt để xác nhận): Đã nhận -> Đang tới -> Đã đến -> Đang sửa -> Hoàn thành.
+ *  - Đã nhận / đang tới: bản đồ + dẫn đường, gọi / nhắn khách.
+ *  - Đã đến: tick đủ các mục kiểm tra an toàn điện; cần thêm vật tư / việc thì "Báo giá phát sinh" (nội dung + số tiền).
+ *    Còn báo giá chờ khách trả lời thì chưa bắt đầu sửa được. Khách từ chối: báo giá lại,
+ *    làm theo giá cơ bản, hoặc huỷ đơn. Mỗi đơn chỉ 1 báo giá được khách đồng ý.
+ *  - Đang sửa: chụp ảnh sau khi sửa (bắt buộc) rồi hoàn thành.
+ *  - Hoàn thành: khách trả qua app (MoMo / VNPay), phần thực nhận tự vào ví.
  */
 import { useMemo, useState } from 'react';
 import { Linking, Modal, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -18,24 +21,20 @@ import { Avatar, Banner, Card, Divider, KeyValue, SectionTitle, StarRating, Tag 
 import { Button } from '../../components/Button';
 import { Icon, type IconName } from '../../components/Icon';
 import { AppMap, type MapData, type MapMarker } from '../../components/map/AppMap';
-import { SafetyChecklist, safetyDone } from '../../components/Safety';
 import { useOverlay } from '../../components/Overlay';
 import { MAX_PICK, PhotoGrid, useUploadImages } from '../../components/Photos';
 import { FocusStatusBar } from '../../components/Brand';
 import { Header, Screen } from '../../components/Screen';
 import { StateView } from '../../components/StateView';
+import { SafetyChecklist, useSafetyDone } from '../../components/Safety';
 import { SwipeButton } from '../../components/SwipeButton';
 import type { ScreenProps } from '../../navigation/types';
-import { SUPPORT_PHONE } from '../../config/env';
 import { colors, palette, radius, shadow, tabular } from '../../theme';
 import { QuoteSheet } from './QuoteSheet';
 import {
   etaMinutes,
-  fmtDate,
   fmtDateTime,
   fmtKm,
-  fmtTime,
-  fmtWhenInline,
   haversineKm,
   JOB_STATUS,
   JOB_STEPS,
@@ -54,7 +53,7 @@ const ADVANCE_TOAST: Record<string, string> = {
   on_the_way: 'Đã báo khách bạn đang tới',
   arrived: 'Đã báo khách bạn đã đến',
   in_progress: 'Bắt đầu sửa chữa',
-  completed: 'Hoàn thành công việc! Khách thanh toán qua app, tiền tự vào ví của bạn',
+  completed: 'Đã hoàn thành đơn',
 };
 
 export default function JobDetailScreen({ route, navigation }: ScreenProps<'JobDetail'>) {
@@ -64,7 +63,7 @@ export default function JobDetailScreen({ route, navigation }: ScreenProps<'JobD
   const ui = useOverlay();
   const insets = useSafeAreaInsets();
   const q = useQuery({ queryKey: qk.job(orderId), queryFn: () => api.job(orderId), refetchInterval: focused ? 6000 : false });
-  useRefetchOnFocus(q.refetch); // quay lại từ màn chat / báo cáo
+  useRefetchOnFocus(q.refetch); // quay lại từ màn chat
   const j = q.data;
   const inflight = !!j && INFLIGHT.includes(j.status);
   const me = useWorkerMe({ poll: focused && inflight ? 15000 : undefined });
@@ -76,6 +75,7 @@ export default function JobDetailScreen({ route, navigation }: ScreenProps<'JobD
   const [onMap, setOnMap] = useState(false);
   const [refit, setRefit] = useState(0);
   const { height: winH } = useWindowDimensions();
+  const safetyOk = useSafetyDone(orderId); // đã tick đủ các mục kiểm tra an toàn điện
 
   const setJob = (d: JobDetail) => qc.setQueryData(qk.job(orderId), d);
   const refreshLists = () => {
@@ -99,8 +99,6 @@ export default function JobDetailScreen({ route, navigation }: ScreenProps<'JobD
   if (wpos && inflight) markers.unshift({ id: 'w', lat: wpos.lat, lng: wpos.lng, kind: 'worker' });
   const beforePhotos = j.photos.filter((x) => x.kind === 'before');
   const afterPhotos = j.photos.filter((x) => x.kind === 'after');
-  const approvedExtra = j.extra_quotes.filter((x) => x.status === 'approved').reduce((s, x) => s + x.amount, 0);
-  const pendingExtra = j.extra_quotes.filter((x) => x.status === 'pending').reduce((s, x) => s + x.amount, 0);
   // Hoàn thành rồi thì giá đã chốt (không còn phát sinh); trước đó là tạm tính = công cơ bản + phát sinh đã duyệt
   const priceFinal = !!j.earning || j.status === 'completed';
   const rate = me.data?.settings.commission_rate ?? 0.15;
@@ -163,40 +161,36 @@ export default function JobDetailScreen({ route, navigation }: ScreenProps<'JobD
       });
       if (!ok) return;
     }
-    if (next === 'in_progress' && !safetyDone(j.id)) {
-      return void ui.alert(
-        'Kiểm tra an toàn điện trước',
-        'Hãy tick đủ các mục "Kiểm tra an toàn trước khi sửa" (ngắt nguồn, thử điện, đồ bảo hộ, báo khách) rồi mới bắt đầu.',
-        'warning',
-      );
+    if (next === 'in_progress' && j.has_pending_quote) {
+      return void ui.alert('Chờ khách trả lời báo giá', 'Khách trả lời xong mới bắt đầu sửa được.', 'warning');
+    }
+    if (next === 'in_progress' && !safetyOk) {
+      return void ui.alert('Kiểm tra an toàn điện trước', 'Tick đủ các mục an toàn trước khi sửa.', 'warning');
     }
     if (next === 'in_progress' && !beforePhotos.length) {
       const take = await ui.confirm({
         title: 'Chụp ảnh hiện trạng?',
-        message: 'Ảnh trước khi sửa là bằng chứng bảo vệ bạn khi có tranh chấp. Nên chụp 1–2 ảnh.',
+        message: 'Nên chụp 1–2 ảnh trước khi sửa.',
         confirmText: 'Chụp ngay',
         cancelText: 'Bỏ qua',
       });
       if (take && !(await uploadPhotos('before'))) return;
     }
     if (next === 'completed') {
-      if (j.has_pending_quote) {
-        return void ui.alert('Chờ khách duyệt báo giá', 'Còn báo giá phát sinh khách chưa trả lời. Đợi khách duyệt hoặc rút lại báo giá.', 'warning');
-      }
       if (j.needs_after_photo) {
-        await ui.alert('Chụp ảnh sau khi sửa', 'Cần ít nhất 1 ảnh kết quả để hoàn thành đơn (bằng chứng + bảo hành).', 'info');
+        await ui.alert('Chụp ảnh sau khi sửa', 'Cần ít nhất 1 ảnh sau khi sửa.', 'info');
         if (!(await uploadPhotos('after'))) return;
       }
       const ok = await ui.confirm({
         title: 'Xác nhận hoàn thành?',
-        message: `Tổng tiền khách cần trả: ${money(j.total_amount)}.\nKhách sẽ nhận thông báo thanh toán và đánh giá.`,
+        message: `Tổng tiền khách trả: ${money(j.total_amount)}`,
         confirmText: 'Hoàn thành',
         tone: 'success',
       });
       if (!ok) return;
     }
     try {
-      const res = await api.advance(j.id, next, next === 'in_progress' && safetyDone(j.id));
+      const res = await api.advance(j.id, next, next === 'in_progress' && safetyOk);
       setJob(res);
       ui.toast(ADVANCE_TOAST[next] ?? 'Đã cập nhật');
       refreshLists();
@@ -209,17 +203,16 @@ export default function JobDetailScreen({ route, navigation }: ScreenProps<'JobD
   const cancelJob = async () => {
     const reason = await ui.choose({
       title: j.cancel_requeues ? 'Hủy nhận việc?' : 'Hủy đơn tại nơi làm?',
-      message: j.cancel_requeues
-        ? 'Đơn sẽ được giao cho thợ khác. Hủy nhiều lần sẽ ảnh hưởng điểm tin cậy và thứ hạng nhận đơn.'
-        : 'Đơn sẽ bị hủy. Chỉ dùng khi khách vắng mặt hoặc không thể làm việc.',
+      message: j.cancel_requeues ? 'Đơn sẽ được giao cho thợ khác.' : 'Đơn sẽ bị hủy.',
       choices: j.cancel_requeues ? CANCEL_BEFORE : CANCEL_AT_SITE,
-      confirmText: 'Xác nhận hủy',
+      confirmText: 'Hủy đơn',
+      cancelText: 'Quay lại',
       tone: 'danger',
     });
     if (!reason) return;
     try {
       const res = await api.cancelJob(j.id, reason);
-      ui.toast(res.status === 'cancelled' ? 'Đã huỷ đơn' : 'Đã huỷ nhận đơn, hệ thống sẽ tìm thợ khác cho khách', 'info');
+      ui.toast(res.status === 'cancelled' ? 'Đã huỷ đơn' : 'Đã huỷ nhận đơn', 'info');
       refreshLists();
       if (res.status === 'cancelled') void q.refetch();
       else navigation.goBack();
@@ -228,30 +221,20 @@ export default function JobDetailScreen({ route, navigation }: ScreenProps<'JobD
     }
   };
 
-  const report = () => navigation.navigate('ReportIssue', { orderId: j.id });
-
   // Không có "chia sẻ địa chỉ cho người thân": sẽ gửi địa chỉ nhà khách cho người ngoài (thông tin cá nhân của khách)
-  const moreChoices = [
-    ...(j.can_report ? ['Báo cáo sự cố'] : []),
-    ...(SUPPORT_PHONE ? [`Gọi tổng đài hỗ trợ ${SUPPORT_PHONE}`] : []),
-    ...(j.can_cancel ? [j.cancel_requeues ? 'Hủy nhận việc' : 'Hủy đơn (khách vắng mặt...)'] : []),
-  ];
+  const moreChoices = j.can_cancel ? [j.cancel_requeues ? 'Hủy nhận việc' : 'Hủy đơn'] : [];
   const more = async () => {
-    const pick = await ui.choose({ title: 'Tùy chọn', choices: moreChoices, confirmText: 'Chọn' });
-    if (!pick) return;
-    if (pick.startsWith('Hủy')) void cancelJob();
-    else if (pick === 'Báo cáo sự cố') report();
-    else if (SUPPORT_PHONE) void Linking.openURL(`tel:${SUPPORT_PHONE.replace(/\s/g, '')}`);
+    const pick = await ui.choose({ title: 'Tùy chọn', choices: moreChoices, confirmText: 'Chọn', cancelText: 'Đóng' });
+    if (pick) void cancelJob();
   };
 
   // ---------- Giao diện ----------
 
   const stepAt = stepIndex(j.status);
-  // Diễn biến đơn: lịch sử trạng thái + mốc xác nhận an toàn điện (server lưu khi bắt đầu sửa)
-  // Cùng thời điểm thì mốc an toàn điện đứng trước "Đang sửa chữa" (xác nhận xong mới bắt đầu sửa)
   // Diễn biến: tính từ lần tìm thợ gần nhất (đơn có thể từng do thợ khác nhận rồi huỷ — không hiện phần của họ)
   const lastMatch = j.history.map((h) => h.status).lastIndexOf('matching');
   const requeued = j.history.filter((h) => h.status === 'matching').length > 1;
+  // Diễn biến đơn + mốc xác nhận an toàn điện (cùng thời điểm thì mốc an toàn đứng trước "Đang sửa chữa")
   const timeline = [
     ...j.history
       .filter((h, i) => h.status !== 'pending' && i >= Math.max(0, lastMatch))
@@ -276,13 +259,13 @@ export default function JobDetailScreen({ route, navigation }: ScreenProps<'JobD
   const st = JOB_STATUS[j.status];
   const headline =
     j.status === 'accepted'
-      ? j.scheduled_at
-        ? `Lịch hẹn ${fmtWhenInline(j.scheduled_at)}`
-        : 'Đã nhận việc, xuất phát thôi'
+      ? 'Đã nhận việc, xuất phát thôi'
       : j.status === 'on_the_way'
         ? 'Đang trên đường tới khách'
         : j.status === 'arrived'
-          ? 'Đã tới nơi, kiểm tra an toàn rồi bắt đầu'
+          ? j.has_pending_quote
+            ? 'Chờ khách trả lời báo giá'
+            : 'Đã tới nơi, kiểm tra an toàn rồi bắt đầu'
           : j.status === 'in_progress'
             ? 'Đang sửa chữa'
             : j.status === 'completed'
@@ -392,8 +375,6 @@ export default function JobDetailScreen({ route, navigation }: ScreenProps<'JobD
         </View>
 
         <View style={styles.body}>
-          {j.needs_safety_check ? <SafetyChecklist orderId={j.id} /> : null}
-
           {/* Công việc */}
           <Card style={{ gap: 6 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -402,7 +383,7 @@ export default function JobDetailScreen({ route, navigation }: ScreenProps<'JobD
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.service}>{j.service_name}</Text>
-                <Text style={styles.category}>{j.category_name}{j.scheduled_at ? `, hẹn ${fmtWhenInline(j.scheduled_at)}` : ''}</Text>
+                <Text style={styles.category}>{j.category_name}</Text>
               </View>
             </View>
             <Text style={styles.desc}>{j.description || 'Khách không để lại mô tả.'}</Text>
@@ -412,6 +393,8 @@ export default function JobDetailScreen({ route, navigation }: ScreenProps<'JobD
               </View>
             ) : null}
           </Card>
+
+          {j.needs_safety_check ? <SafetyChecklist orderId={j.id} /> : null}
 
           {/* Ảnh trước / sau */}
           {j.status !== 'accepted' && j.status !== 'on_the_way' && j.status !== 'cancelled' ? (
@@ -434,7 +417,6 @@ export default function JobDetailScreen({ route, navigation }: ScreenProps<'JobD
                 onAdd={() => void uploadPhotos('after')}
                 onRemove={j.status === 'completed' ? undefined : (id) => void removePhoto(id)}
               />
-              <Text style={styles.small}>Ảnh là bằng chứng hoàn thành và căn cứ bảo hành nếu khách khiếu nại.</Text>
             </Card>
           ) : null}
 
@@ -444,30 +426,19 @@ export default function JobDetailScreen({ route, navigation }: ScreenProps<'JobD
             <KeyValue label="Công cơ bản (bảng giá)" value={money(j.estimated_price)} />
             {j.extra_quotes.map((x) => {
               const off = x.status === 'cancelled' || x.status === 'rejected';
-              const items = quoteItems(x.description);
               return (
                 <View key={x.id} style={styles.quote}>
                   <View style={styles.quoteHead}>
-                    <Text style={[styles.quoteTitle, off && styles.quoteOff]} numberOfLines={items.length > 1 ? 1 : 2}>
-                      {items.length > 1 ? `Báo giá phát sinh (${items.length} mục)` : (items[0]?.name ?? x.description)}
-                    </Text>
-                    {/* Gạch ngang chỉ cho khoản không tính (đã rút / khách từ chối); khoản chờ duyệt tô vàng */}
+                    <Text style={[styles.quoteTitle, off && styles.quoteOff]}>{x.description}</Text>
+                    {/* Gạch ngang cho khoản không tính (đã rút / khách từ chối); khoản chờ khách tô vàng */}
                     <Text style={[styles.quoteAmt, x.status === 'pending' && { color: colors.warning }, off && styles.strike]}>+{money(x.amount)}</Text>
                   </View>
-                  {items.length > 1
-                    ? items.map((it, i) => (
-                        <View key={i} style={styles.quoteItem}>
-                          <Text style={[styles.quoteItemName, off && styles.quoteOff]}>{it.name}</Text>
-                          {it.amount ? <Text style={[styles.quoteItemAmt, off && styles.quoteOff]}>{it.amount}</Text> : null}
-                        </View>
-                      ))
-                    : null}
                   <View style={styles.quoteFoot}>
                     <QuoteStatus status={x.status} />
                     {x.status === 'pending' ? (
                       <Pressable
                         onPress={async () => {
-                          if (!(await ui.confirm({ title: 'Rút lại báo giá này?', message: 'Khách sẽ không thấy báo giá này nữa. Bạn có thể gửi báo giá mới.', confirmText: 'Rút lại', tone: 'danger' }))) return;
+                          if (!(await ui.confirm({ title: 'Rút lại báo giá này?', confirmText: 'Rút lại', tone: 'danger' }))) return;
                           try {
                             setJob(await api.cancelQuote(j.id, x.id));
                             ui.toast('Đã rút lại báo giá', 'info');
@@ -486,8 +457,6 @@ export default function JobDetailScreen({ route, navigation }: ScreenProps<'JobD
             })}
             <Divider style={{ marginVertical: 6 }} />
             <KeyValue label={priceFinal ? 'Khách trả' : 'Khách trả tạm tính'} value={money(j.total_amount)} strong />
-            {/* Báo giá chờ duyệt chưa phải tiền thật nên chưa cộng vào: ghi ngay dưới con số để khỏi tưởng bị thiếu */}
-            {pendingExtra ? <Text style={[styles.small, { marginTop: -4, marginBottom: 4 }]}>Chưa gồm {money(pendingExtra)} phát sinh đang chờ khách duyệt.</Text> : null}
             <KeyValue
               label={`Phí nền tảng ${Math.round(rate * 100)}%`}
               value={`-${money(j.earning?.commission_amount ?? Math.round((j.total_amount ?? 0) * rate))}`}
@@ -497,18 +466,7 @@ export default function JobDetailScreen({ route, navigation }: ScreenProps<'JobD
               <Text style={styles.netLabel}>{priceFinal ? 'Bạn thực nhận' : 'Bạn nhận tạm tính'}</Text>
               <Text style={styles.netValue}>{money(j.earning?.net_amount ?? j.estimated_earning)}</Text>
             </View>
-            {approvedExtra ? <Text style={styles.small}>Đã gồm {money(approvedExtra)} phát sinh khách đã đồng ý.</Text> : null}
-            {pendingExtra ? (
-              <View style={{ marginTop: 8 }}>
-                <Banner
-                  tone="warning"
-                  icon="timer-sand"
-                  text={`Chờ khách duyệt báo giá ${money(pendingExtra)}. Khách đồng ý thì bạn nhận thêm ${money(Math.round(pendingExtra * (1 - rate)))}, tổng ${money(
-                    (j.earning?.net_amount ?? j.estimated_earning ?? 0) + Math.round(pendingExtra * (1 - rate)),
-                  )}.`}
-                />
-              </View>
-            ) : j.can_quote ? (
+            {j.can_quote ? (
               <Button title="Báo giá phát sinh" icon="plus-circle-outline" variant="secondary" onPress={() => setQuoteOpen(true)} style={{ marginTop: 10 }} />
             ) : null}
           </Card>
@@ -531,14 +489,9 @@ export default function JobDetailScreen({ route, navigation }: ScreenProps<'JobD
                 <Banner
                   tone="warning"
                   icon="cellphone-arrow-down"
-                  text={`Chờ khách thanh toán ${money(j.amount_due ?? j.total_amount)} qua app (MoMo / VNPay). Khách trả xong, hệ thống tự xác nhận và cộng ${money(
-                    Math.round((j.amount_due ?? j.total_amount) * (1 - rate)),
-                  )} vào ví của bạn, bạn không cần bấm gì.`}
+                  text={`Chờ khách thanh toán ${money(j.amount_due ?? j.total_amount)} qua app (MoMo / VNPay)`}
                 />
               )}
-              {j.awaiting_payment && !pendingPayment ? (
-                <Text style={styles.small}>Thợ Nhanh không nhận tiền mặt. Nếu khách hỏi, hướng dẫn khách mở app Thợ Nhanh, vào đơn {orderCode(j)} và chọn Thanh toán.</Text>
-              ) : null}
             </Card>
           ) : null}
 
@@ -548,33 +501,13 @@ export default function JobDetailScreen({ route, navigation }: ScreenProps<'JobD
               <SectionTitle>Khách đánh giá</SectionTitle>
               <StarRating value={j.review.rating} size={20} />
               {j.review.comment ? <Text style={styles.quoteText}>“{j.review.comment}”</Text> : <Text style={styles.small}>Khách không để lại nhận xét</Text>}
-              <View style={styles.reviewFoot}>
-                <Text style={styles.small}>{fmtDateTime(j.review.created_at)}</Text>
-                {j.review.rating <= 3 ? (
-                  <Pressable
-                    onPress={() => navigation.navigate('ReportIssue', { orderId: j.id, type: 'Đánh giá không đúng sự thật' })}
-                    hitSlop={8}
-                    style={styles.dispute}
-                  >
-                    <Icon name="flag-outline" size={14} color={colors.muted} />
-                    <Text style={styles.disputeText}>Khiếu nại đánh giá</Text>
-                  </Pressable>
-                ) : null}
-              </View>
+              <Text style={styles.small}>{fmtDateTime(j.review.created_at)}</Text>
             </Card>
           ) : j.status === 'completed' ? (
             <Card style={{ gap: 4 }}>
               <SectionTitle>Khách đánh giá</SectionTitle>
-              <Text style={styles.small}>Khách chưa đánh giá đơn này. Có đánh giá mới bạn sẽ nhận được thông báo.</Text>
+              <Text style={styles.small}>Khách chưa đánh giá</Text>
             </Card>
-          ) : null}
-
-          {j.warranty ? (
-            <Banner
-              icon="shield-check-outline"
-              tone="success"
-              text={`${j.warranty.terms ?? 'Bảo hành'}, đến ${fmtDate(j.warranty.end_date)}${j.warranty.claim_status && ['open', 'processing'].includes(j.warranty.claim_status) ? '. Khách đang yêu cầu bảo hành.' : j.warranty.status === 'expired' ? ' (đã hết hạn)' : ''}`}
-            />
           ) : null}
 
           {/* Lịch sử */}
@@ -621,22 +554,18 @@ export default function JobDetailScreen({ route, navigation }: ScreenProps<'JobD
 
       {j.next_status && j.next_action ? (
         <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 12) }]}>
-          {j.next_status === 'completed' && j.has_pending_quote ? (
-            <Text style={styles.footerNote}>Chờ khách duyệt báo giá phát sinh trước khi hoàn thành</Text>
+          {j.next_status === 'in_progress' && j.has_pending_quote ? (
+            <Text style={styles.footerNote}>Chờ khách trả lời báo giá phát sinh</Text>
           ) : j.next_status === 'completed' && j.needs_after_photo ? (
-            <Text style={styles.footerNote}>Vuốt để chụp ảnh kết quả và hoàn thành</Text>
-          ) : j.next_status === 'in_progress' && !safetyDone(j.id) ? (
-            <Text style={styles.footerNote}>Tick đủ 4 mục an toàn ở trên để bắt đầu sửa</Text>
-          ) : j.start_available_at ? (
-            <Text style={[styles.footerNote, { color: colors.muted }]}>
-              Hẹn {fmtWhenInline(j.scheduled_at)}. Bắt đầu di chuyển được từ {fmtTime(j.start_available_at)}.
-            </Text>
+            <Text style={styles.footerNote}>Cần chụp ảnh sau khi sửa</Text>
+          ) : j.next_status === 'in_progress' && !safetyOk ? (
+            <Text style={styles.footerNote}>Tick đủ các mục an toàn để bắt đầu sửa</Text>
           ) : null}
           <SwipeButton
             label={swipeLabel[j.next_status] ?? `Vuốt để ${j.next_action.charAt(0).toLowerCase()}${j.next_action.slice(1)}`}
             variant={j.next_status === 'completed' ? 'success' : 'primary'}
             onConfirm={advance}
-            disabled={(j.next_status === 'completed' && j.has_pending_quote) || !!j.start_available_at}
+            disabled={j.next_status === 'in_progress' && (j.has_pending_quote || !safetyOk)}
           />
         </View>
       ) : null}
@@ -653,7 +582,6 @@ export default function JobDetailScreen({ route, navigation }: ScreenProps<'JobD
       <QuoteSheet
         visible={quoteOpen}
         onClose={() => setQuoteOpen(false)}
-        rate={rate}
         onSubmit={async (desc, amount) => {
           try {
             setJob(await api.createQuote(j.id, desc, amount));
@@ -801,20 +729,9 @@ function PhotoLine({
   );
 }
 
-/** Báo giá nhiều mục được gửi dạng "Tên x2: 190.000đ; Tên khác: 50.000đ" -> tách lại để hiện từng dòng */
-function quoteItems(desc: string): { name: string; amount: string | null }[] {
-  return desc
-    .split('; ')
-    .map((part) => {
-      const m = /^(.*): ([\d.]+đ)$/.exec(part.trim());
-      return m ? { name: m[1], amount: m[2] } : { name: part.trim(), amount: null };
-    })
-    .filter((x) => x.name);
-}
-
 function QuoteStatus({ status }: { status: string }) {
   const map: Record<string, [string, string, IconName]> = {
-    pending: ['Chờ khách duyệt', colors.warning, 'timer-sand'],
+    pending: ['Chờ khách trả lời', colors.warning, 'timer-sand'],
     approved: ['Khách đã đồng ý', colors.success, 'check-circle-outline'],
     rejected: ['Khách từ chối', colors.danger, 'close-circle-outline'],
     cancelled: ['Đã rút lại', colors.faint, 'undo'],
@@ -843,9 +760,6 @@ const styles = StyleSheet.create({
     ...shadow.sm,
   },
   expandText: { fontSize: 12, fontWeight: '700', color: colors.navy },
-  reviewFoot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
-  dispute: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  disputeText: { fontSize: 12, color: colors.muted, fontWeight: '600' },
   recenter: {
     position: 'absolute',
     right: 14,
@@ -915,9 +829,6 @@ const styles = StyleSheet.create({
   quoteHead: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   quoteTitle: { flex: 1, fontSize: 14, color: colors.text, fontWeight: '700' },
   quoteOff: { color: colors.faint },
-  quoteItem: { flexDirection: 'row', gap: 10, paddingLeft: 10 },
-  quoteItemName: { flex: 1, fontSize: 13, color: colors.body },
-  quoteItemAmt: { fontSize: 13, color: colors.muted, ...tabular },
   quoteFoot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 2 },
   quoteAmt: { fontSize: 14, fontWeight: '700', color: colors.text, ...tabular },
   strike: { color: colors.faint, textDecorationLine: 'line-through' },

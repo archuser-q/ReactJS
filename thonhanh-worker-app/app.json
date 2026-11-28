@@ -3,7 +3,7 @@
     "name": "Thợ Nhanh Đối Tác",
     "slug": "tho-nhanh-worker",
     "scheme": "thonhanhworker",
-    "version": "2.1.0",
+    "version": "3.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -29,13 +29,6 @@
         "VIBRATE"
       ]
     },
-    "web": {
-      "favicon": "./assets/favicon.png",
-      "bundler": "metro",
-      "output": "single",
-      "name": "Thợ Nhanh Đối Tác",
-      "themeColor": "#0B1F3A"
-    },
     "plugins": [
       [
         "expo-location",
@@ -59,15 +52,7 @@
           "backgroundColor": "#0B1F3A"
         }
       ],
-      [
-        "expo-notifications",
-        {
-          "color": "#0B1F3A"
-        }
-      ],
       "expo-secure-store",
-      "expo-web-browser",
-      "expo-font",
       "expo-status-bar"
     ]
   }

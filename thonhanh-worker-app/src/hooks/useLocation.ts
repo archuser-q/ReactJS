@@ -2,13 +2,11 @@
  * Định vị của thợ:
  * - getCoords(): lấy toạ độ hiện tại (khi bật nhận đơn)
  * - useLocationTracker(active): khi đang nhận đơn / đang làm đơn thì gửi vị trí định kỳ lên server
- *   (để thuật toán ghép đơn biết thợ ở đâu và để khách theo dõi thợ trên bản đồ)
- *
- * Bản web dùng để demo trên máy tính: nếu trình duyệt không lấy được vị trí, thợ có thể
- * chọn "vị trí mô phỏng" trên bản đồ (chỉ có ở bản web).
+ *   (để thuật toán ghép đơn biết thợ ở đâu và để khách theo dõi thợ trên bản đồ):
+ *   GPS báo vị trí mới thì gửi (tối đa 15 giây / lần, hoặc khi đi được 80 m); đứng yên thì 60 giây gửi lại 1 lần
  */
 import { useEffect, useRef } from 'react';
-import { AppState, Platform } from 'react-native';
+import { AppState } from 'react-native';
 import * as Location from 'expo-location';
 import { api } from '../api';
 
@@ -17,33 +15,6 @@ export type Coords = { latitude: number; longitude: number };
 const SEND_EVERY_MS = 15_000;
 const HEARTBEAT_MS = 60_000;
 const MOVE_METERS = 80;
-const DEMO_KEY = 'thonhanh_demo_location';
-
-// ---------- Vị trí mô phỏng (chỉ bản web) ----------
-
-let demo: Coords | null = null;
-if (Platform.OS === 'web') {
-  try {
-    const raw = typeof window !== 'undefined' ? window.localStorage.getItem(DEMO_KEY) : null;
-    demo = raw ? (JSON.parse(raw) as Coords) : null;
-  } catch {
-    demo = null;
-  }
-}
-
-export function getDemoLocation(): Coords | null {
-  return demo;
-}
-
-export function setDemoLocation(c: Coords | null) {
-  demo = c;
-  try {
-    if (c) window.localStorage.setItem(DEMO_KEY, JSON.stringify(c));
-    else window.localStorage.removeItem(DEMO_KEY);
-  } catch {
-    // ignore
-  }
-}
 
 // ---------- Lấy toạ độ ----------
 
@@ -56,7 +27,6 @@ export class LocationError extends Error {
 }
 
 export async function getCoords(): Promise<Coords> {
-  if (Platform.OS === 'web' && demo) return demo;
   const perm = await Location.requestForegroundPermissionsAsync();
   if (!perm.granted) throw new LocationError('denied', 'Bạn chưa cho phép app dùng vị trí');
   try {
@@ -104,10 +74,6 @@ export function useLocationTracker(active: boolean) {
     };
 
     (async () => {
-      if (Platform.OS === 'web' && demo) {
-        await send(demo, true);
-        return;
-      }
       const perm = await Location.getForegroundPermissionsAsync().catch(() => null);
       if (!perm?.granted || stopped) return;
       try {
@@ -124,7 +90,6 @@ export function useLocationTracker(active: boolean) {
     // Đứng yên lâu thì GPS không báo vị trí mới -> vẫn gửi lại vị trí cũ để server biết app còn chạy
     const beat = setInterval(async () => {
       if (AppState.currentState !== 'active') return;
-      if (Platform.OS === 'web' && demo) return void send(demo, true);
       if (last.current) return void send(last.current.c, true);
       try {
         void send(await getCoords(), true);

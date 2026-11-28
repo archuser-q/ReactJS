@@ -15,7 +15,7 @@ import { Header, Screen } from '../../components/Screen';
 import { StateView } from '../../components/StateView';
 import type { ScreenProps } from '../../navigation/types';
 import { colors, radius } from '../../theme';
-import { fmtDateTime } from '../../utils/format';
+import { fmtAt } from '../../utils/format';
 
 const REQUIRED: { type: DocType; label: string; guide: string; icon: IconName }[] = [
   { type: 'id_card_front', label: 'CCCD mặt trước', guide: 'Chụp thẳng, đủ 4 góc, không lóa sáng', icon: 'card-account-details-outline' },
@@ -48,6 +48,11 @@ function tagOf(d: WorkerDocument, state: ReviewState): TagInfo {
   return TAG.uploaded;
 }
 
+/**
+ * Giấy tờ xác minh.  [B]
+ * Chưa được duyệt: tải / thay / gỡ ảnh rồi gửi hồ sơ.
+ * Đã được duyệt: gửi ảnh mới để cập nhật (ảnh cũ dùng tới khi ảnh mới được duyệt), thêm / gỡ chứng chỉ.
+ */
 export default function DocumentsScreen({ navigation }: ScreenProps<'Documents'>) {
   const me = useWorkerMe();
   const qc = useQueryClient();
@@ -67,7 +72,7 @@ export default function DocumentsScreen({ navigation }: ScreenProps<'Documents'>
   }
   const docs = me.data.documents; // máy chủ trả mới -> cũ
   const ob = me.data.onboarding;
-  const state = me.data.profile.review_state ?? (me.data.profile.verification_status === 'approved' ? 'approved' : 'not_submitted');
+  const state = me.data.profile.review_state;
   const approved = state === 'approved';
   const certs = docs.filter((d) => d.doc_type === 'certificate');
   const certSlots = certs.filter((c) => c.status !== 'rejected').length;
@@ -93,7 +98,7 @@ export default function DocumentsScreen({ navigation }: ScreenProps<'Documents'>
       if (!url) return;
       await api.addDocument(t, url);
       await qc.invalidateQueries({ queryKey: qk.me });
-      ui.toast(replacing ? 'Đã gửi ảnh mới, ảnh cũ vẫn dùng đến khi được duyệt' : 'Đã tải lên, chờ duyệt');
+      ui.toast(replacing ? 'Đã gửi ảnh mới, chờ duyệt' : 'Đã tải lên, chờ duyệt');
     } catch (e) {
       void ui.alert('Chưa tải lên được', errMsg(e), 'danger');
     } finally {
@@ -139,21 +144,10 @@ export default function DocumentsScreen({ navigation }: ScreenProps<'Documents'>
         contentContainerStyle={styles.body}
         refreshControl={<RefreshControl refreshing={me.isRefetching} onRefresh={() => void me.refetch()} tintColor={colors.primary} />}
       >
-        {approved ? (
-          <Banner
-            icon="shield-sync-outline"
-            text="Giấy tờ thay đổi (VD làm lại CCCD) thì gửi ảnh mới. Ảnh cũ vẫn có hiệu lực đến khi quản trị viên duyệt ảnh mới, bạn vẫn nhận việc bình thường."
-          />
-        ) : (
-          <Banner icon="shield-lock-outline" text="Giấy tờ chỉ dùng để xác minh danh tính và được bảo mật. Khách hàng không xem được ảnh CCCD của bạn." />
-        )}
-        {state === 'rejected' ? (
-          <Banner
-            tone="danger"
-            text={`${ob.reject_reasons.join('\n') || 'Hồ sơ chưa được duyệt.'}\nThay các ảnh chưa đạt rồi bấm "Gửi lại hồ sơ" ở cuối trang.`}
-          />
+        {state === 'rejected' && ob.reject_reasons.length ? (
+          <Banner tone="danger" text={ob.reject_reasons.join('\n')} />
         ) : state === 'pending' ? (
-          <Banner tone="warning" icon="clock-outline" text={`Đã gửi hồ sơ lúc ${fmtDateTime(ob.submitted_at)}. Bạn sẽ nhận thông báo khi có kết quả.`} />
+          <Banner tone="warning" icon="clock-outline" text={`Đã gửi hồ sơ lúc ${fmtAt(ob.submitted_at)}`} />
         ) : null}
 
         {REQUIRED.map((r) => {
@@ -177,7 +171,6 @@ export default function DocumentsScreen({ navigation }: ScreenProps<'Documents'>
                   <Image source={{ uri: mediaUri(shown.file_url) }} style={styles.preview} resizeMode="cover" />
                 </Pressable>
               ) : null}
-              {shown ? <Text style={styles.meta}>Tải lên {fmtDateTime(shown.created_at)} · bấm ảnh để xem rõ</Text> : null}
 
               {current ? (
                 update ? (
@@ -226,7 +219,13 @@ export default function DocumentsScreen({ navigation }: ScreenProps<'Documents'>
                       style={{ flex: 1 }}
                     />
                     {latest ? (
-                      <Button title="Gỡ ảnh" icon="trash-can-outline" variant="outline" size="sm" onPress={() => void remove(latest, `Gỡ ảnh ${r.label}?`)} />
+                      <Button
+                        title="Gỡ ảnh"
+                        icon="trash-can-outline"
+                        variant="outline"
+                        size="sm"
+                        onPress={() => void remove(latest, `Gỡ ảnh ${r.label}?`, state === 'pending' ? 'Hồ sơ sẽ cần gửi lại.' : undefined)}
+                      />
                     ) : null}
                   </View>
                 </>
@@ -242,7 +241,7 @@ export default function DocumentsScreen({ navigation }: ScreenProps<'Documents'>
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.title}>Chứng chỉ nghề</Text>
-              <Text style={styles.guide}>Không bắt buộc. Chứng chỉ nghề điện, an toàn điện... để quản trị viên tham khảo khi duyệt hồ sơ</Text>
+              <Text style={styles.guide}>Không bắt buộc</Text>
             </View>
             <Text style={styles.count}>
               {certSlots}/{MAX_CERTS}
@@ -253,10 +252,9 @@ export default function DocumentsScreen({ navigation }: ScreenProps<'Documents'>
               <Pressable onPress={() => ui.viewImage(c.file_url)}>
                 <Image source={{ uri: mediaUri(c.file_url) }} style={styles.certImg} />
               </Pressable>
-              <View style={{ flex: 1 }}>
+              <View style={{ flex: 1, gap: 4 }}>
                 <Tag label={tagOf(c, state).label} color={tagOf(c, state).color} />
                 {c.reject_reason ? <Text style={styles.reason}>{c.reject_reason}</Text> : null}
-                <Text style={styles.meta}>{fmtDateTime(c.created_at)}</Text>
               </View>
               <Pressable
                 onPress={() => void remove(c, 'Gỡ chứng chỉ này?', c.status === 'approved' ? 'Chứng chỉ đã duyệt sẽ bị gỡ khỏi hồ sơ của bạn.' : undefined)}
@@ -289,7 +287,6 @@ const styles = StyleSheet.create({
   guide: { fontSize: 12, color: colors.faint, marginTop: 2 },
   preview: { width: '100%', height: 170, borderRadius: radius.md, backgroundColor: colors.line },
   reason: { fontSize: 13, color: colors.danger, fontWeight: '600' },
-  meta: { fontSize: 11, color: colors.faint },
   cert: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 6, borderTopWidth: 1, borderTopColor: colors.line },
   certImg: { width: 64, height: 48, borderRadius: 8, backgroundColor: colors.line },
   count: { fontSize: 13, fontWeight: '700', color: colors.muted, fontVariant: ['tabular-nums'] },

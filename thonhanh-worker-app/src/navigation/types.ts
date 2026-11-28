@@ -13,7 +13,6 @@ export type RootStackParamList = {
   Login: undefined;
   Register: undefined;
   ForgotPassword: { email?: string } | undefined;
-  ServerSettings: undefined;
   // Chưa được duyệt
   Onboarding: undefined;
   // Đã duyệt
@@ -23,17 +22,13 @@ export type RootStackParamList = {
   Notifications: undefined;
   PersonalInfo: undefined;
   Skills: undefined;
-  ServiceArea: undefined;
+  MyLocation: undefined;
   Documents: undefined;
   Reviews: undefined;
-  Performance: undefined;
   BankAccount: undefined;
   Withdraw: undefined;
   WalletHistory: { tab?: 'tx' | 'wd' } | undefined;
   EarningHistory: undefined;
-  Help: undefined;
-  ReportIssue: { orderId?: number; type?: string } | undefined;
-  Reports: undefined;
   ChangePassword: undefined;
 };
 

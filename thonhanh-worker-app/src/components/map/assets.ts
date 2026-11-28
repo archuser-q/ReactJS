@@ -1,6 +1,5 @@
 /**
  * Thư viện bản đồ cho WebView trên điện thoại: nhúng thẳng vào HTML (không phụ thuộc CDN).
- * Bản web dùng assets.web.ts (tải file tĩnh /vendor/*, trình duyệt tự cache) để gói JS web không phình to.
  */
 import { LEAFLET_CSS, LEAFLET_JS, MAPLIBRE_CSS, MAPLIBRE_JS } from './mapVendor';
 

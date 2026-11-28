@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, PanResponder, Platform, StyleSheet, Vibration, View } from 'react-native';
+import { ActivityIndicator, Animated, PanResponder, StyleSheet, Vibration, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
@@ -42,7 +42,7 @@ export function SwipeButton({
 
   const fire = async () => {
     setBusy(true);
-    if (Platform.OS !== 'web') Vibration.vibrate(30);
+    Vibration.vibrate(30);
     try {
       await confirmRef.current();
     } finally {

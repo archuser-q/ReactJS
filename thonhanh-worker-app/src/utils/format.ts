@@ -60,6 +60,12 @@ export function fmtDateTime(iso?: string | null): string {
   return t ? `${t} · ${fmtDate(iso)}` : fmtDate(iso);
 }
 
+/** "18:25 ngày 19/11/2026" — dùng sau chữ "lúc" */
+export function fmtAt(iso?: string | null): string {
+  const t = fmtTime(iso);
+  return t ? `${t} ngày ${fmtDate(iso)}` : fmtDate(iso);
+}
+
 /** "Hôm nay 14:30" / "Ngày mai 09:00" / "14:30 · 20/10/2026" */
 export function fmtWhen(iso?: string | null): string {
   const p = vnParts(iso);
@@ -106,6 +112,8 @@ export function fmtRating(r: number): string {
   return r.toFixed(1).replace('.', ',');
 }
 
+/** Điểm phù hợp thợ–đơn (0..1) của thuật toán ghép, 3 chữ số như web quản trị: 0.863 -> "0,863" */
+
 /** 930000 -> "930K", 2340000 -> "2,34tr" */
 export function moneyShort(n: number): string {
   const a = Math.abs(n);
@@ -115,7 +123,7 @@ export function moneyShort(n: number): string {
   return `${sign}${a}đ`;
 }
 
-/** Mã đơn hiển thị: mã của hệ thống (VD TN261019000123); chỉ có id thì "Đơn #123" */
+/** Mã đơn hiển thị: mã của hệ thống (VD TN00123); chỉ có id thì "Đơn #123" */
 export function orderCode(o: number | { id: number; code?: string | null }): string {
   if (typeof o === 'number') return `Đơn #${o}`;
   return o.code || `Đơn #${o.id}`;

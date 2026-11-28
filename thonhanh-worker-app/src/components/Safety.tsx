@@ -11,11 +11,11 @@ import { colors, op, palette, radius } from '../theme';
 
 // ---------- Kiểm tra an toàn điện trước khi sửa ----------
 
-export const SAFETY_ITEMS: { key: string; icon: IconName; title: string; sub: string }[] = [
-  { key: 'cut', icon: 'toggle-switch-off-outline', title: 'Ngắt cầu dao khu vực sửa', sub: 'Treo biển hoặc dặn khách không bật lại' },
-  { key: 'test', icon: 'flash-off', title: 'Thử lại, chắc chắn đã hết điện', sub: 'Dùng bút thử điện hoặc đồng hồ đo' },
-  { key: 'ppe', icon: 'hand-back-right-outline', title: 'Đồ bảo hộ', sub: 'Găng tay cách điện, dép/giày khô, dụng cụ cán cách điện' },
-  { key: 'tell', icon: 'account-voice', title: 'Báo khách', sub: 'Khu vực nào sẽ tạm mất điện, trong bao lâu' },
+export const SAFETY_ITEMS: { key: string; icon: IconName; title: string }[] = [
+  { key: 'cut', icon: 'toggle-switch-off-outline', title: 'Đã ngắt cầu dao khu vực sửa' },
+  { key: 'test', icon: 'flash-off', title: 'Đã thử lại, chắc chắn hết điện' },
+  { key: 'ppe', icon: 'hand-back-right-outline', title: 'Đã mang găng tay, dụng cụ cách điện' },
+  { key: 'tell', icon: 'account-voice', title: 'Đã báo khách khu vực sẽ mất điện' },
 ];
 
 // Lưu tạm trong bộ nhớ theo từng đơn (đủ cho 1 lượt làm việc; không cần gửi server)
@@ -41,6 +41,12 @@ export function safetyDone(orderId: number): boolean {
   return !!s && SAFETY_ITEMS.every((i) => s.has(i.key));
 }
 
+/** Đã tick đủ các mục chưa (màn làm việc dùng để mở nút "Bắt đầu sửa") */
+export function useSafetyDone(orderId: number): boolean {
+  useChecks(orderId);
+  return safetyDone(orderId);
+}
+
 export function SafetyChecklist({ orderId }: { orderId: number }) {
   const done = useChecks(orderId);
   const toggle = (key: string) => {
@@ -56,12 +62,7 @@ export function SafetyChecklist({ orderId }: { orderId: number }) {
     <View style={[styles.check, all && { borderColor: op(palette.live, 0.5), backgroundColor: colors.successBg }]}>
       <View style={styles.checkHead}>
         <Icon name={all ? 'shield-check' : 'shield-alert-outline'} size={22} color={all ? colors.success : colors.warning} />
-        <View style={{ flex: 1 }}>
-          <Text style={styles.checkTitle}>{all ? 'Đã kiểm tra an toàn điện' : 'Kiểm tra an toàn trước khi sửa'}</Text>
-          <Text style={styles.checkSub}>
-            {all ? 'Bạn có thể bắt đầu sửa.' : `Tick đủ ${SAFETY_ITEMS.length} mục để mở nút "Bắt đầu sửa chữa".`}
-          </Text>
-        </View>
+        <Text style={[styles.checkTitle, { flex: 1 }]}>{all ? 'Đã kiểm tra an toàn điện' : 'Kiểm tra an toàn trước khi sửa'}</Text>
       </View>
       {SAFETY_ITEMS.map((it) => {
         const on = done.has(it.key);
@@ -74,10 +75,7 @@ export function SafetyChecklist({ orderId }: { orderId: number }) {
             accessibilityState={{ checked: on }}
           >
             <View style={[styles.box, on && styles.boxOn]}>{on ? <Icon name="check-bold" size={14} color={colors.white} /> : null}</View>
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.rowTitle, on && { color: colors.success }]}>{it.title}</Text>
-              <Text style={styles.rowSub}>{it.sub}</Text>
-            </View>
+            <Text style={[styles.rowTitle, { flex: 1 }, on && { color: colors.success }]}>{it.title}</Text>
             <Icon name={it.icon} size={20} color={on ? colors.success : colors.faint} />
           </Pressable>
         );
@@ -90,10 +88,8 @@ const styles = StyleSheet.create({
   check: { borderRadius: radius.xl, borderWidth: 1.5, borderColor: op(palette.volt, 0.8), backgroundColor: colors.voltSoft, padding: 14, gap: 4 },
   checkHead: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 6 },
   checkTitle: { fontSize: 15, fontWeight: '800', color: colors.text },
-  checkSub: { fontSize: 12, color: colors.body, marginTop: 1 },
   checkRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
   box: { width: 24, height: 24, borderRadius: 7, borderWidth: 2, borderColor: colors.primaryMuted, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' },
   boxOn: { backgroundColor: colors.success, borderColor: colors.success },
   rowTitle: { fontSize: 14, fontWeight: '700', color: colors.text },
-  rowSub: { fontSize: 12, color: colors.muted, marginTop: 1 },
 });

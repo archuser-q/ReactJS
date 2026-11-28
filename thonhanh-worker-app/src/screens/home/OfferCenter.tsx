@@ -1,11 +1,11 @@
 /**
  * Lời mời nhận đơn — hiện toàn màn hình ở BẤT KỲ màn nào khi có đơn mới (giống app tài xế):
- * rung máy, đếm ngược, thông tin việc, khoảng cách, thu nhập dự kiến; Nhận / Bỏ qua (chọn lý do).
+ * rung máy, đếm ngược, thông tin việc, khoảng cách, thu nhập dự kiến; Nhận / Bỏ qua.
  * Lời mời đến ngay qua Socket.IO (offer:new / offer:closed). Hỏi server định kỳ chỉ để dự phòng:
  * 15 giây khi kênh realtime đang nối, 3 giây khi mất kết nối socket.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Image, Modal, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, Vibration, View } from 'react-native';
+import { Image, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, Vibration, View } from 'react-native';
 import { Text } from '../../components/Text';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -16,13 +16,10 @@ import { Icon, type IconName } from '../../components/Icon';
 import { mediaUri } from '../../config/env';
 import { AppMap, type MapData } from '../../components/map/AppMap';
 import { useOverlay } from '../../components/Overlay';
-import { getDemoLocation } from '../../hooks/useLocation';
 import { navigationRef } from '../../navigation/types';
 import { isRealtimeConnected } from '../../realtime/useRealtime';
 import { colors, op, palette, radius, shadow, tabular } from '../../theme';
-import { etaMinutes, fmtKm, fmtWhenInline, money, orderCode, serviceIcon } from '../../utils/format';
-
-const REJECT_REASONS = ['Đang bận việc khác', 'Quá xa', 'Không đúng chuyên môn', 'Thiếu dụng cụ / vật tư', 'Giá chưa phù hợp', 'Lý do khác'];
+import { etaMinutes, fmtKm, money, orderCode, serviceIcon } from '../../utils/format';
 
 type OfferCtx = { offer: Offer | null; secondsLeft: number; open: () => void; hidden: boolean };
 const Ctx = createContext<OfferCtx>({ offer: null, secondsLeft: 0, open: () => undefined, hidden: false });
@@ -62,15 +59,7 @@ export function OfferCenter({ enabled, children }: { enabled: boolean; children:
   useEffect(() => {
     if (!offer || seen.current.has(offer.id)) return;
     seen.current.add(offer.id);
-    if (Platform.OS === 'web') {
-      try {
-        navigator.vibrate?.([300, 150, 300]);
-      } catch {
-        // ignore
-      }
-    } else {
-      Vibration.vibrate([0, 400, 200, 400, 200, 400]);
-    }
+    Vibration.vibrate([0, 400, 200, 400, 200, 400]);
   }, [offer]);
 
   // Hết giờ
@@ -97,7 +86,7 @@ export function OfferCenter({ enabled, children }: { enabled: boolean; children:
       close();
       qc.setQueryData(qk.job(job.id), job);
       void qc.invalidateQueries({ queryKey: ['jobs'] });
-      ui.toast('Đã nhận đơn! Liên hệ khách và xuất phát nhé');
+      ui.toast('Đã nhận đơn');
       if (navigationRef.isReady()) navigationRef.navigate('JobDetail', { orderId: job.id });
     } catch (e) {
       close();
@@ -109,11 +98,10 @@ export function OfferCenter({ enabled, children }: { enabled: boolean; children:
 
   const reject = async () => {
     if (!offer) return;
-    const reason = await ui.choose({ title: 'Bỏ qua đơn này?', message: 'Chọn lý do để hệ thống gợi ý đơn phù hợp hơn.', choices: REJECT_REASONS, confirmText: 'Bỏ qua đơn', tone: 'warning' });
-    if (!reason) return;
+    if (!(await ui.confirm({ title: 'Bỏ qua đơn này?', confirmText: 'Bỏ qua', cancelText: 'Xem lại', tone: 'warning' }))) return;
     setBusy('reject');
     try {
-      await api.rejectOffer(offer.id, reason);
+      await api.rejectOffer(offer.id);
     } catch {
       // đơn đã hết hạn / có người nhận: coi như đã bỏ qua
     } finally {
@@ -168,7 +156,7 @@ function OfferModal({
   const qc = useQueryClient();
   const { height: winH } = useWindowDimensions();
   const home = qc.getQueryData<HomeData>(qk.home);
-  const me = home?.location ?? getDemoLocation();
+  const me = home?.location ?? null;
   const km = offer.distance_km;
   const mapH = Math.round(winH * 0.34);
   const [refit, setRefit] = useState(0);
@@ -195,7 +183,6 @@ function OfferModal({
 
   const rows: { icon: IconName; label: string; value: string }[] = [
     { icon: 'map-marker-outline', label: 'Địa chỉ', value: offer.address_text },
-    { icon: 'clock-outline', label: 'Thời gian', value: offer.scheduled_at ? `Hẹn ${fmtWhenInline(offer.scheduled_at)}` : 'Làm ngay bây giờ' },
     { icon: 'text-box-outline', label: 'Khách mô tả', value: offer.description || 'Khách không để lại mô tả' },
   ];
 
@@ -221,7 +208,7 @@ function OfferModal({
           <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
             <View style={styles.kickerRow}>
               <View style={styles.kickerDot} />
-              <Text style={styles.kicker}>{offer.scheduled_at ? 'Lịch hẹn mới cho bạn' : 'Đơn mới gần bạn'}</Text>
+              <Text style={styles.kicker}>Đơn mới gần bạn</Text>
               <Text style={styles.code}>{orderCode({ id: offer.order_id, code: offer.code })}</Text>
             </View>
 
@@ -255,15 +242,6 @@ function OfferModal({
                 </View>
               ) : null}
             </View>
-            {/* Giá giống app dịch vụ tại nhà: công cơ bản theo bảng giá niêm yết để khách biết trước khi đặt,
-                vật tư / việc làm thêm thì thợ báo giá sau khi xem tận nơi, khách duyệt rồi mới cộng */}
-            <View style={styles.priceNote}>
-              <Icon name="information-outline" size={16} color={colors.muted} style={{ marginTop: 1 }} />
-              <Text style={styles.priceNoteText}>
-                Giá công theo bảng giá Thợ Nhanh. Cần thay vật tư hay làm thêm thì đến nơi báo giá phát sinh, khách đồng ý mới cộng vào.
-              </Text>
-            </View>
-
             <View>
               {rows.map((r, i) => (
                 <View key={r.label} style={[styles.row, i > 0 && styles.rowLine]}>
@@ -285,15 +263,6 @@ function OfferModal({
               ) : null}
             </View>
 
-            {offer.match_score !== null ? (
-              <View style={styles.match}>
-                <Icon name="chart-donut" size={16} color={colors.muted} />
-                <Text style={styles.matchText}>
-                  Độ phù hợp {Math.round(offer.match_score * 100)}/100 theo thuật toán ghép{' '}
-                  {offer.mode === 'batch' ? 'theo lô' : `tức thời, đợt mời ${offer.round}`}
-                </Text>
-              </View>
-            ) : null}
           </ScrollView>
 
           <View style={styles.actions}>
@@ -359,8 +328,6 @@ const styles = StyleSheet.create({
   earnLabel: { fontSize: 13, fontWeight: '600', color: colors.warning },
   earnValue: { fontSize: 34, fontWeight: '800', color: colors.navy, letterSpacing: -0.5, ...tabular },
   earnSub: { fontSize: 12, color: colors.body, marginTop: 2 },
-  priceNote: { flexDirection: 'row', gap: 8, marginTop: -6 },
-  priceNoteText: { flex: 1, fontSize: 12, color: colors.muted, lineHeight: 17 },
   dist: { alignItems: 'flex-end', paddingLeft: 12, borderLeftWidth: 1, borderLeftColor: op(colors.navy, 0.12) },
   distValue: { fontSize: 22, fontWeight: '800', color: colors.navy, ...tabular },
   distSub: { fontSize: 12, color: colors.body, marginTop: 2 },
@@ -369,7 +336,5 @@ const styles = StyleSheet.create({
   rowLabel: { fontSize: 12, color: colors.faint, fontWeight: '500' },
   rowValue: { fontSize: 15, color: colors.text, fontWeight: '600', marginTop: 2, lineHeight: 21 },
   thumb: { width: 84, height: 84, borderRadius: 12, backgroundColor: colors.line },
-  match: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 10, borderRadius: radius.md, backgroundColor: colors.bg },
-  matchText: { flex: 1, fontSize: 12, color: colors.muted, fontWeight: '500' },
   actions: { flexDirection: 'row', gap: 12, paddingTop: 10 },
 });

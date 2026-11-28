@@ -81,7 +81,7 @@ export default function ChatScreen({ route }: ScreenProps<'Chat'>) {
       ) : !data.length ? (
         // Không đặt trong FlatList "inverted": Android lật danh sách theo cả 2 chiều nên chữ bị ngược như soi gương
         <View style={{ flex: 1, justifyContent: 'center' }}>
-          <StateView icon="message-text-outline" empty="Chưa có tin nhắn. Hãy chào khách và báo thời gian bạn tới nhé!" />
+          <StateView icon="message-text-outline" empty="Chưa có tin nhắn" />
         </View>
       ) : (
         <FlatList

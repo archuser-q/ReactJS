@@ -1,7 +1,7 @@
 /**
  * Ảnh xem toàn màn hình, chụm 2 ngón để phóng to / thu nhỏ, kéo để xem các phần của ảnh.
  * React Native không có sẵn ảnh phóng to được trên Android, nên dùng WebView (đã có trong app cho bản đồ):
- * trình duyệt của máy lo phần phóng to, mượt và giống ứng dụng xem ảnh. Bản web: ZoomImage.web.tsx.
+ * trình duyệt của máy lo phần phóng to, mượt và giống ứng dụng xem ảnh.
  */
 import { useMemo } from 'react';
 import { StyleSheet } from 'react-native';

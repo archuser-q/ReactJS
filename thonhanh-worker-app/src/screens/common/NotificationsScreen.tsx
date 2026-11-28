@@ -21,13 +21,11 @@ const TYPE: Record<string, { icon: IconName; color: string }> = {
   review: { icon: 'star-outline', color: colors.amber },
   chat: { icon: 'message-text-outline', color: colors.violet },
   verification: { icon: 'shield-account-outline', color: colors.success },
-  warranty: { icon: 'shield-refresh-outline', color: colors.warning },
   complaint: { icon: 'alert-circle-outline', color: colors.danger },
 };
 
-/** Biểu tượng theo loại + chi tiết (nhắc lịch, huỷ đơn, rút tiền) */
+/** Biểu tượng theo loại + chi tiết (huỷ đơn, rút tiền) */
 function metaOf(n: AppNotification) {
-  if (n.data?.kind === 'schedule_reminder') return { icon: 'alarm' as IconName, color: colors.primary };
   if (n.data?.withdrawal_id) return { icon: 'bank-transfer-out' as IconName, color: colors.success };
   if (n.type === 'order' && /huỷ|hủy|Chưa tìm được/i.test(n.title)) return { icon: 'close-circle-outline' as IconName, color: colors.danger };
   return TYPE[n.type] ?? { icon: 'bell-outline' as IconName, color: colors.primary };
@@ -61,8 +59,6 @@ export default function NotificationsScreen() {
     if (t === 'verification') return navigation.navigate(approved ? 'Documents' : 'Onboarding');
     if (!approved) return;
     if (n.data?.withdrawal_id) return navigation.navigate('WalletHistory', { tab: 'wd' });
-    // Kết quả xử lý báo cáo sự cố của thợ: mở danh sách báo cáo (có cả câu trả lời của admin), không mở đơn
-    if (n.data?.complaint_id) return navigation.navigate('Reports');
     if (t === 'offer') return navigation.navigate('Main', { screen: 'Home' });
     if (orderId) {
       try {

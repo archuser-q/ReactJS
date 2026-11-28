@@ -4,7 +4,6 @@
  * - Quy ước chung của nhóm: trả JSON trực tiếp, lỗi dạng { message } (đã là câu tiếng Việt),
  *   danh sách dạng { items, total, page, pageSize }
  */
-import { Platform } from 'react-native';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { apiUrl } from '../config/env';
 
@@ -165,12 +164,6 @@ export async function uploadImage(original: LocalImage): Promise<string> {
   const form = new FormData();
   const name = img.fileName || `photo-${Date.now()}.jpg`;
   const type = img.mimeType || 'image/jpeg';
-  if (Platform.OS === 'web') {
-    const blob = img.file ?? (await (await fetch(img.uri)).blob());
-    form.append('file', blob, name);
-    const res = await request<{ url: string }>('POST', '/uploads', form, undefined, UPLOAD_TIMEOUT_MS, true);
-    return res.url;
-  }
   form.append('file', { uri: img.uri, name, type } as unknown as Blob);
   const { status, body } = await xhrPost('/uploads', form, UPLOAD_TIMEOUT_MS);
   if (status < 200 || status >= 300) {

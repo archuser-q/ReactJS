@@ -11,7 +11,6 @@ import { useAuth, useWorkerMe } from '../auth/AuthContext';
 import { Icon, type IconName } from '../components/Icon';
 import { useOverlay } from '../components/Overlay';
 import { useLocationTracker } from '../hooks/useLocation';
-import { usePushRegistration } from '../hooks/usePushRegistration';
 import { colors, fonts } from '../theme';
 import { isOnboardingSkipped } from '../utils/onboarding';
 import { navigationRef, type RootStackParamList, type TabParamList } from './types';
@@ -19,7 +18,6 @@ import { navigationRef, type RootStackParamList, type TabParamList } from './typ
 import LoginScreen from '../screens/auth/LoginScreen';
 import RegisterScreen from '../screens/auth/RegisterScreen';
 import ForgotPasswordScreen from '../screens/auth/ForgotPasswordScreen';
-import ServerSettingsScreen from '../screens/auth/ServerSettingsScreen';
 import OnboardingScreen from '../screens/onboarding/OnboardingScreen';
 import HomeScreen from '../screens/home/HomeScreen';
 import { OfferCenter } from '../screens/home/OfferCenter';
@@ -32,9 +30,9 @@ import AccountScreen from '../screens/account/AccountScreen';
 import PersonalInfoScreen from '../screens/account/PersonalInfoScreen';
 import SkillsScreen from '../screens/account/SkillsScreen';
 import DocumentsScreen from '../screens/account/DocumentsScreen';
-import ServiceAreaScreen from '../screens/account/ServiceAreaScreen';
-import { PerformanceScreen, ReviewsScreen } from '../screens/account/ReviewsPerformance';
-import { ChangePasswordScreen, HelpScreen, ReportIssueScreen, ReportsScreen } from '../screens/account/SupportScreens';
+import LocationScreen from '../screens/account/LocationScreen';
+import ReviewsScreen from '../screens/account/ReviewsScreen';
+import ChangePasswordScreen from '../screens/account/ChangePasswordScreen';
 import NotificationsScreen from '../screens/common/NotificationsScreen';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -50,7 +48,7 @@ const TABS: Record<keyof TabParamList, { label: string; icon: IconName; iconOn: 
 function MainTabs() {
   const insets = useSafeAreaInsets();
   const home = useQuery({ queryKey: qk.home, queryFn: api.home, refetchInterval: 15000 });
-  const activeJobs = (home.data?.active_job ? 1 : 0) + (home.data?.upcoming.length ?? 0);
+  const activeJobs = home.data?.active_job ? 1 : 0;
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
@@ -86,13 +84,12 @@ function MainTabs() {
   );
 }
 
-/** Chạy nền khi đã đăng nhập: gửi vị trí (chỉ khi đang nhận đơn / đang đi làm), đăng ký push (để nhận cả kết quả duyệt hồ sơ) */
+/** Chạy nền khi đã đăng nhập: gửi vị trí, chỉ khi đang nhận đơn hoặc đang trên đường / đang làm đơn */
 function WorkerRuntime() {
   const home = useQuery({ queryKey: qk.home, queryFn: api.home, refetchInterval: 15000 });
   const d = home.data;
   const tracking = !!d && (d.availability !== 'offline' || (!!d.active_job && ['on_the_way', 'arrived', 'in_progress'].includes(d.active_job.status)));
   useLocationTracker(tracking);
-  usePushRegistration(true);
   return null;
 }
 
@@ -144,12 +141,12 @@ export default function RootNavigator() {
     prev.current = verification;
     if (!before || before === verification) return;
     if (verification === 'approved') {
-      void ui.alert('Hồ sơ đã được duyệt 🎉', 'Chào mừng bạn trở thành đối tác Thợ Nhanh! Bật nhận đơn ở Trang chủ để bắt đầu nhận việc.', 'success');
+      void ui.alert('Hồ sơ đã được duyệt 🎉', 'Bật nhận đơn ở Trang chủ để bắt đầu nhận việc.', 'success');
     } else if (verification === 'rejected') {
       void (async () => {
         const go = await ui.confirm({
           title: before === 'approved' ? 'Hồ sơ bị tạm ngừng duyệt' : 'Hồ sơ chưa được duyệt',
-          message: `${note ? `Lý do: ${note}\n\n` : ''}Bạn vẫn dùng app bình thường nhưng chưa bật nhận đơn được. Cập nhật giấy tờ rồi gửi lại để được duyệt.`,
+          message: `${note ? `Lý do: ${note}\n\n` : ''}Cập nhật giấy tờ rồi gửi lại.`,
           confirmText: 'Xem giấy tờ',
           cancelText: 'Để sau',
           tone: 'warning',
@@ -179,7 +176,6 @@ export default function RootNavigator() {
             <Stack.Screen name="Login" component={LoginScreen} />
             <Stack.Screen name="Register" component={RegisterScreen} />
             <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
-            <Stack.Screen name="ServerSettings" component={ServerSettingsScreen} />
           </>
         ) : (
           <>
@@ -190,17 +186,13 @@ export default function RootNavigator() {
             <Stack.Screen name="Notifications" component={NotificationsScreen} />
             <Stack.Screen name="PersonalInfo" component={PersonalInfoScreen} />
             <Stack.Screen name="Skills" component={SkillsScreen} />
-            <Stack.Screen name="ServiceArea" component={ServiceAreaScreen} />
+            <Stack.Screen name="MyLocation" component={LocationScreen} />
             <Stack.Screen name="Documents" component={DocumentsScreen} />
             <Stack.Screen name="Reviews" component={ReviewsScreen} />
-            <Stack.Screen name="Performance" component={PerformanceScreen} />
             <Stack.Screen name="BankAccount" component={BankAccountScreen} />
             <Stack.Screen name="Withdraw" component={WithdrawScreen} />
             <Stack.Screen name="WalletHistory" component={WalletHistoryScreen} />
             <Stack.Screen name="EarningHistory" component={EarningHistoryScreen} />
-            <Stack.Screen name="Help" component={HelpScreen} />
-            <Stack.Screen name="ReportIssue" component={ReportIssueScreen} />
-            <Stack.Screen name="Reports" component={ReportsScreen} />
             <Stack.Screen name="ChangePassword" component={ChangePasswordScreen} />
           </>
         )}

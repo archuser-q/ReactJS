@@ -15,15 +15,11 @@ import type { ScreenProps } from '../../navigation/types';
 import { colors, op, radius } from '../../theme';
 import { fmtDateTime, formatVnd, money, orderCode, PAYMENT_LABEL } from '../../utils/format';
 import { useRefetchOnFocus } from '../../hooks/useRefetchOnFocus';
-import { useWorkerMe } from '../../auth/AuthContext';
 
 const TX: Record<WalletTx['type'], { label: string; icon: IconName }> = {
   earning: { label: 'Thu nhập đơn', icon: 'cash-plus' },
-  commission: { label: 'Phí nền tảng', icon: 'percent-outline' },
   withdraw: { label: 'Rút tiền', icon: 'bank-transfer-out' },
   refund: { label: 'Hoàn tiền rút', icon: 'cash-refund' },
-  topup: { label: 'Nạp tiền (dữ liệu cũ)', icon: 'wallet-plus-outline' },
-  adjustment: { label: 'Điều chỉnh', icon: 'tune-variant' },
 };
 
 function nextPage<T>(last: Paginated<T>) {
@@ -85,7 +81,7 @@ export function WalletHistoryScreen({ route }: ScreenProps<'WalletHistory'>) {
 
 function TxRow({ t }: { t: WalletTx }) {
   const plus = t.amount >= 0;
-  const meta = TX[t.type] ?? TX.adjustment;
+  const meta = TX[t.type] ?? TX.earning;
   return (
     <View style={styles.row}>
       <View style={[styles.rowIcon, { backgroundColor: op(plus ? colors.success : colors.danger, 0.1) }]}>
@@ -173,7 +169,6 @@ export function WithdrawScreen({ navigation }: ScreenProps<'Withdraw'>) {
   const qc = useQueryClient();
   const ui = useOverlay();
   const w = useQuery({ queryKey: qk.wallet, queryFn: api.wallet });
-  const me = useWorkerMe();
   const [amount, setAmount] = useState('');
   const [busy, setBusy] = useState(false);
   useRefetchOnFocus(w.refetch); // quay lại từ màn liên kết ngân hàng
@@ -210,7 +205,7 @@ export function WithdrawScreen({ navigation }: ScreenProps<'Withdraw'>) {
         res.transaction_code
           ? `Mã giao dịch: ${res.transaction_code}`
           : // Tiền được tạm trừ ngay để không rút vượt số dư; bị từ chối thì hoàn lại (backend: finance.service createWithdrawal / processWithdrawal)
-            `${money(value)} đã được tạm trừ khỏi ví trong lúc chờ quản trị viên duyệt (trong 1 ngày làm việc). Nếu bị từ chối, tiền được hoàn lại vào ví ngay.`,
+            `Đã trừ ${money(value)} khỏi ví, chờ quản trị viên duyệt. Bị từ chối thì tiền hoàn lại ví.`,
         'success',
       );
       navigation.goBack();
@@ -223,10 +218,7 @@ export function WithdrawScreen({ navigation }: ScreenProps<'Withdraw'>) {
 
   return (
     <Screen>
-      <Header
-        title="Rút tiền"
-        subtitle={me.data?.settings.withdrawal_auto_approve === false ? 'Quản trị viên duyệt trong 1 ngày làm việc (mô phỏng)' : 'Môi trường demo: tiền được chuyển ngay (mô phỏng)'}
-      />
+      <Header title="Rút tiền" />
       <ScrollView
         contentContainerStyle={styles.body}
         keyboardShouldPersistTaps="handled"

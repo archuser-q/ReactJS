@@ -16,7 +16,7 @@ import { useOverlay } from '../../components/Overlay';
 import { StateView } from '../../components/StateView';
 import type { ScreenProps } from '../../navigation/types';
 import { colors, gradients, GRADIENT_PROPS, op, radius } from '../../theme';
-import { fmtDateTime } from '../../utils/format';
+import { fmtAt } from '../../utils/format';
 
 const REQUIRED = ['id_card_front', 'id_card_back', 'portrait'] as const;
 
@@ -71,7 +71,7 @@ export default function OnboardingScreen({ navigation }: ScreenProps<'Onboarding
     {
       title: 'Nhóm dịch vụ nhận làm',
       sub: ob.has_skills
-        ? `${me.data.skills.map((s) => s.category_name).join(', ')} · bán kính ${me.data.profile.service_radius_km} km`
+        ? me.data.skills.map((s) => s.category_name).join(', ')
         : 'Chọn nhóm việc bạn làm được',
       done: ob.has_skills,
       icon: 'lightning-bolt-outline',
@@ -94,7 +94,7 @@ export default function OnboardingScreen({ navigation }: ScreenProps<'Onboarding
       void qc.invalidateQueries({ queryKey: qk.home });
       await ui.alert(
         'Đã gửi hồ sơ',
-        'Bộ phận xét duyệt sẽ kiểm tra trong 24 giờ làm việc. Trong lúc chờ, bạn vẫn xem được app; có kết quả app sẽ báo ngay.',
+        'Có kết quả xét duyệt app sẽ báo cho bạn.',
         'success',
       );
     } catch (e) {
@@ -114,17 +114,11 @@ export default function OnboardingScreen({ navigation }: ScreenProps<'Onboarding
             <Text style={styles.hello}>Xin chào,</Text>
             <Text style={styles.name}>{user?.full_name}</Text>
           </View>
-          <Pressable onPress={() => navigation.navigate('Help')} style={styles.headBtn} hitSlop={8}>
-            <Icon name="help-circle-outline" size={20} color="#fff" />
-          </Pressable>
           <Pressable onPress={close} style={styles.headBtn} hitSlop={8} accessibilityLabel="Bỏ qua, vào trang chủ">
             <Icon name="close" size={22} color="#fff" />
           </Pressable>
         </View>
         <Text style={styles.headTitle}>{approved ? 'Hồ sơ đã được duyệt' : 'Hoàn thiện hồ sơ để bắt đầu nhận việc'}</Text>
-        {!approved && !submitted ? (
-          <Text style={styles.headSub}>Chưa sẵn sàng? Bấm X để vào app trước, nộp sau ở Hồ sơ → Giấy tờ xác minh.</Text>
-        ) : null}
         <View style={styles.progress}>
           {[...steps.map((s) => s.done), submitted || approved].map((d, i) => (
             <View key={i} style={[styles.progressSeg, d && { backgroundColor: '#fff' }]} />
@@ -138,7 +132,7 @@ export default function OnboardingScreen({ navigation }: ScreenProps<'Onboarding
       >
         {approved ? (
           <>
-            <Banner tone="success" text="Chúc mừng! Bạn đã là đối tác Thợ Nhanh. Bật nhận đơn ở Trang chủ để bắt đầu nhận việc." />
+            <Banner tone="success" text="Hồ sơ đã được duyệt. Bật nhận đơn ở Trang chủ để bắt đầu nhận việc." />
             <Button title="Vào trang chủ" icon="home-outline" size="lg" onPress={close} />
           </>
         ) : null}
@@ -147,12 +141,12 @@ export default function OnboardingScreen({ navigation }: ScreenProps<'Onboarding
             <PulseDot color={colors.warning} />
             <View style={{ flex: 1 }}>
               <Text style={styles.waitTitle}>Hồ sơ đang được xét duyệt</Text>
-              <Text style={styles.waitSub}>Đã gửi lúc {fmtDateTime(ob.submitted_at)}. Thường trong 24 giờ làm việc, có kết quả app sẽ báo ngay.</Text>
+              <Text style={styles.waitSub}>Đã gửi lúc {fmtAt(ob.submitted_at)}</Text>
             </View>
           </View>
         ) : null}
         {rejected ? (
-          <Banner tone="danger" text={`${ob.reject_reasons.join('\n') || 'Hồ sơ chưa được duyệt.'}\nCập nhật giấy tờ rồi bấm "Gửi lại hồ sơ".`} />
+          <Banner tone="danger" text={ob.reject_reasons.join('\n') || 'Hồ sơ chưa được duyệt'} />
         ) : null}
 
         {steps.map((s, i) => (
@@ -228,7 +222,6 @@ const styles = StyleSheet.create({
   name: { color: '#fff', fontSize: 18, fontWeight: '800' },
   headBtn: { width: 38, height: 38, borderRadius: 19, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' },
   headTitle: { color: '#fff', fontSize: 20, fontWeight: '800', marginTop: 16 },
-  headSub: { color: 'rgba(255,255,255,0.8)', fontSize: 13, marginTop: 6, lineHeight: 18 },
   progress: { flexDirection: 'row', gap: 6, marginTop: 14 },
   progressSeg: { flex: 1, height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.3)' },
   body: { padding: 16, gap: 12, paddingBottom: 40 },

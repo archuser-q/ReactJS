@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
+import { KeyboardAvoidingView, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 import { Text } from './Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
@@ -27,7 +27,7 @@ export function Screen({
 }) {
   const insets = useSafeAreaInsets();
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: bg }} behavior={Platform.OS === 'web' ? undefined : 'padding'}>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: bg }} behavior="padding">
       <View style={[{ flex: 1, paddingTop: noTopInset ? 0 : insets.top, paddingBottom: noBottomInset ? 0 : insets.bottom }, style]}>
         {children}
       </View>

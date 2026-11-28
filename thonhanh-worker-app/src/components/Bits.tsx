@@ -162,25 +162,6 @@ export function Radar({ color = colors.primary, size = 120 }: { color?: string; 
   );
 }
 
-/** Ô số liệu nhỏ */
-export function StatBox({ label, value, sub, color = colors.text, style }: { label: string; value: string; sub?: string; color?: string; style?: StyleProp<ViewStyle> }) {
-  return (
-    <View style={[styles.stat, style]}>
-      <Text style={styles.statLabel} numberOfLines={1}>
-        {label}
-      </Text>
-      <Text style={[styles.statValue, { color }]} numberOfLines={1} adjustsFontSizeToFit>
-        {value}
-      </Text>
-      {sub ? (
-        <Text style={styles.statSub} numberOfLines={1}>
-          {sub}
-        </Text>
-      ) : null}
-    </View>
-  );
-}
-
 export function Banner({ icon, text, tone = 'info', action, onPress }: { icon?: IconName; text: string; tone?: 'info' | 'warning' | 'danger' | 'success'; action?: string; onPress?: () => void }) {
   const map = {
     info: [colors.primary, colors.primaryLight],
@@ -207,10 +188,6 @@ const styles = StyleSheet.create({
   kv: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 7, gap: 12 },
   kvLabel: { fontSize: 14, color: colors.muted },
   kvValue: { fontSize: 14, color: colors.text, fontWeight: '600', textAlign: 'right', flexShrink: 1, ...tabular },
-  stat: { flex: 1, backgroundColor: colors.card, borderRadius: radius.lg, padding: 12 },
-  statLabel: { fontSize: 12, color: colors.muted, fontWeight: '500' },
-  statValue: { fontSize: 19, fontWeight: '800', marginTop: 4, ...tabular },
-  statSub: { fontSize: 11, color: colors.faint, marginTop: 1 },
   banner: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: radius.lg, borderWidth: 1 },
   // minWidth 0: chữ dài liền (VD đường link, chuỗi không dấu cách) vẫn xuống dòng trong khung thay vì đẩy tràn ra ngoài
   bannerText: { flex: 1, minWidth: 0, fontSize: 13, fontWeight: '600', lineHeight: 18 },

@@ -6,15 +6,14 @@ import { useQuery } from '@tanstack/react-query';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api, errMsg, qk, type Period } from '../../api';
-import { useWorkerMe } from '../../auth/AuthContext';
-import { Banner, Card, SectionTitle, StatBox } from '../../components/Bits';
+import { Banner, Card, SectionTitle } from '../../components/Bits';
 import { BarChart } from '../../components/Charts';
 import { Segmented } from '../../components/Form';
 import { Icon } from '../../components/Icon';
 import { StateView } from '../../components/StateView';
 import { useRootNav } from '../../navigation/types';
 import { colors, gradients, GRADIENT_PROPS, radius } from '../../theme';
-import { fmtWhenInline, money, moneyShort, orderCode, PAYMENT_LABEL, vnTodayKey } from '../../utils/format';
+import { fmtWhenInline, money, orderCode, PAYMENT_LABEL, vnTodayKey } from '../../utils/format';
 import { useRefetchOnFocus } from '../../hooks/useRefetchOnFocus';
 
 export default function EarningsScreen() {
@@ -25,12 +24,10 @@ export default function EarningsScreen() {
   const sum = useQuery({ queryKey: qk.earnings(period), queryFn: () => api.earningsSummary(period), refetchInterval: focused ? 30000 : false });
   const wallet = useQuery({ queryKey: qk.wallet, queryFn: api.wallet, refetchInterval: focused ? 30000 : false });
   const recent = useQuery({ queryKey: qk.earningItems, queryFn: () => api.earnings(1, 5) });
-  const me = useWorkerMe();
   useRefetchOnFocus(sum.refetch, wallet.refetch, recent.refetch);
 
   const s = sum.data;
   const w = wallet.data;
-  const pctRate = `${Math.round((me.data?.settings.commission_rate ?? 0.15) * 100)}%`;
   const refresh = () => {
     void sum.refetch();
     void wallet.refetch();
@@ -60,10 +57,6 @@ export default function EarningsScreen() {
               <Icon name="chevron-right" size={14} color="rgba(255,255,255,0.8)" />
             </Pressable>
           ) : null}
-          {/* Mọi đơn khách trả qua MoMo / VNPay: tiền vào ví thợ ngay sau khi trừ phí, thợ rút về ngân hàng */}
-          <Text style={styles.walletNote}>
-            Khách trả qua MoMo / VNPay, tiền vào ví ngay sau khi trừ phí {pctRate}. Rút về ngân hàng từ {money(w?.min_withdrawal ?? me.data?.settings.min_withdrawal ?? 50000)}.
-          </Text>
           <View style={styles.walletBtns}>
             <Pressable onPress={() => navigation.navigate('Withdraw')} style={styles.walletBtn}>
               <Icon name="bank-transfer-out" size={16} color="#fff" />
@@ -92,26 +85,11 @@ export default function EarningsScreen() {
           <>
             <Card style={{ gap: 4 }}>
               <Text style={styles.netLabel}>Thực nhận {s.label.toLowerCase()}</Text>
-              <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10 }}>
-                <Text style={styles.net}>{money(s.totals.net)}</Text>
-                {s.change_percent !== null ? (
-                  <View style={[styles.change, { backgroundColor: s.change_percent >= 0 ? colors.successBg : colors.dangerBg }]}>
-                    <Icon name={s.change_percent >= 0 ? 'trending-up' : 'trending-down'} size={14} color={s.change_percent >= 0 ? colors.success : colors.danger} />
-                    <Text style={{ fontSize: 12, fontWeight: '800', color: s.change_percent >= 0 ? colors.success : colors.danger }}>
-                      {s.change_percent > 0 ? '+' : ''}
-                      {String(s.change_percent).replace('.', ',')}%
-                    </Text>
-                  </View>
-                ) : null}
-              </View>
+              <Text style={styles.net}>{money(s.totals.net)}</Text>
+              <Text style={styles.netSub}>{s.totals.orders} đơn đã thanh toán</Text>
               <Text style={styles.netSub}>
                 Khách trả {money(s.totals.gross)}, phí nền tảng -{money(s.totals.commission)}
               </Text>
-              {s.change_percent !== null ? (
-                <Text style={styles.netSub}>
-                  So với cùng kỳ {period === 'today' ? 'hôm qua' : period === 'week' ? 'tuần trước' : 'tháng trước'}: {money(s.previous_net)}
-                </Text>
-              ) : null}
               <View style={{ marginTop: 14 }}>
                 <BarChart
                   data={s.chart.map((c) => ({ key: c.key, label: c.label, value: c.net }))}
@@ -124,20 +102,15 @@ export default function EarningsScreen() {
                   ? '7 ngày gần nhất'
                   : period === 'week'
                     ? 'Từ thứ 2 đến chủ nhật'
-                    : `Thực nhận theo từng ngày của tháng ${Number(s.chart[0]?.key.slice(5, 7)) || ''} (số dưới cột là ngày)`}
+                    : `Thực nhận từng ngày, tháng ${Number(s.chart[0]?.key.slice(5, 7)) || ''}`}
               </Text>
             </Card>
-
-            <View style={styles.grid}>
-              <StatBox label="Số đơn" value={String(s.totals.orders)} sub="đã thanh toán" />
-              <StatBox label="TB / đơn" value={moneyShort(s.totals.avg_net_per_order)} sub="thực nhận" />
-            </View>
 
             {s.unpaid_orders ? (
               <Banner
                 tone="warning"
                 icon="cash-clock"
-                text={`${s.unpaid_orders} đơn chờ khách thanh toán qua app · ${money(s.unpaid_amount)}`}
+                text={`${s.unpaid_orders} đơn chờ khách thanh toán · ${money(s.unpaid_amount)}`}
                 action="Xem"
                 onPress={() => navigation.navigate('Main', { screen: 'Jobs', params: { group: 'completed' } })}
               />
@@ -169,7 +142,7 @@ export default function EarningsScreen() {
                 <Text style={styles.itemMoney}>+{money(e.net_amount)}</Text>
               </Pressable>
             ))}
-            {recent.data && !recent.data.items.length ? <Text style={styles.empty}>Chưa có thu nhập. Hoàn thành đơn đầu tiên nhé!</Text> : null}
+            {recent.data && !recent.data.items.length ? <Text style={styles.empty}>Chưa có thu nhập</Text> : null}
           </View>
         </View>
       </ScrollView>
@@ -184,7 +157,6 @@ const styles = StyleSheet.create({
   wallet: { borderRadius: radius.xl, padding: 18 },
   walletLabel: { color: 'rgba(255,255,255,0.8)', fontSize: 13, fontWeight: '600' },
   balance: { color: '#fff', fontSize: 30, fontWeight: '900', fontVariant: ['tabular-nums'], marginTop: 4 },
-  walletNote: { color: 'rgba(255,255,255,0.7)', fontSize: 12, marginTop: 4 },
   pending: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', marginTop: 8, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.14)' },
   pendingText: { color: '#fff', fontSize: 12, fontWeight: '700', flexShrink: 1 },
   walletBtns: { flexDirection: 'row', gap: 8, marginTop: 14 },
@@ -192,10 +164,8 @@ const styles = StyleSheet.create({
   walletBtnText: { color: '#fff', fontSize: 12, fontWeight: '700' },
   netLabel: { fontSize: 13, color: colors.muted, fontWeight: '600' },
   net: { fontSize: 28, fontWeight: '900', color: colors.text, fontVariant: ['tabular-nums'] },
-  change: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, marginBottom: 5 },
   netSub: { fontSize: 12, color: colors.faint },
   chartNote: { fontSize: 11, color: colors.faint, textAlign: 'center', marginTop: 6 },
-  grid: { flexDirection: 'row', gap: 10 },
   link: { color: colors.primary, fontWeight: '700', fontSize: 13 },
   list: { backgroundColor: colors.white, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line },
   item: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12 },

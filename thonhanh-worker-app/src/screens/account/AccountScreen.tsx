@@ -6,15 +6,13 @@ import Constants from 'expo-constants';
 import { api, qk } from '../../api';
 import { useAuth, useWorkerMe } from '../../auth/AuthContext';
 import { Avatar } from '../../components/Bits';
-import { LevelBadge, LevelProgress } from '../../components/LevelBadge';
 import { MenuItem, MenuSection } from '../../components/Form';
 import { Icon } from '../../components/Icon';
 import { useOverlay } from '../../components/Overlay';
-import { apiUrl } from '../../config/env';
 import { useRefetchOnFocus } from '../../hooks/useRefetchOnFocus';
 import { useRootNav } from '../../navigation/types';
 import { colors, radius } from '../../theme';
-import { fmtRating, money } from '../../utils/format';
+import { fmtRating, money, timeAgo } from '../../utils/format';
 
 const certs = (d: { documents: { doc_type: string; status: string }[] } | undefined) =>
   d?.documents.filter((x) => x.doc_type === 'certificate' && x.status === 'approved').length ?? 0;
@@ -37,8 +35,7 @@ export default function AccountScreen() {
         : state === 'rejected'
           ? 'Chưa được duyệt, cần cập nhật giấy tờ'
           : 'Chưa nộp, cần có để bật nhận đơn';
-
-  const trust = Math.round((d?.profile.trust_score ?? 0) * 100);
+  const loc = d?.profile.location;
 
   const confirmLogout = async () => {
     const ok = await ui.confirm({ title: 'Đăng xuất?', message: 'App sẽ tắt nhận đơn trước khi đăng xuất.', confirmText: 'Đăng xuất', tone: 'danger' });
@@ -71,14 +68,13 @@ export default function AccountScreen() {
                 <Text style={styles.sub}>
                   Thợ điện, {d?.profile.experience_years ? `${d.profile.experience_years} năm kinh nghiệm` : 'mới vào nghề'}
                 </Text>
-                {d ? <LevelBadge level={d.profile.level} /> : null}
               </View>
               <Icon name="chevron-right" size={22} color="rgba(255,255,255,0.5)" />
             </View>
             <View style={styles.cardStats}>
               <View style={styles.cardStat}>
-                <Text style={styles.cardStatValue}>{d?.profile.rating_avg ? fmtRating(d.profile.rating_avg) : 'Mới'}</Text>
-                <Text style={styles.cardStatLabel}>{d?.profile.rating_count ?? 0} đánh giá</Text>
+                <Text style={styles.cardStatValue}>{d?.profile.rating_count && d.profile.rating_avg ? fmtRating(d.profile.rating_avg) : '0'}</Text>
+                <Text style={styles.cardStatLabel}>{d?.profile.rating_count ? `${d.profile.rating_count} đánh giá` : 'đánh giá'}</Text>
               </View>
               <View style={styles.cardDiv} />
               <View style={styles.cardStat}>
@@ -87,16 +83,11 @@ export default function AccountScreen() {
               </View>
               <View style={styles.cardDiv} />
               <View style={styles.cardStat}>
-                <Text style={styles.cardStatValue}>{trust}</Text>
-                <Text style={styles.cardStatLabel}>điểm tin cậy</Text>
+                <Text style={styles.cardStatValue}>{d ? (d.profile.cancel_rate === null ? '—' : `${Math.round(d.profile.cancel_rate * 100)}%`) : ''}</Text>
+                <Text style={styles.cardStatLabel}>tỷ lệ huỷ đơn</Text>
               </View>
             </View>
           </Pressable>
-          {d ? (
-            <Pressable onPress={() => navigation.navigate('Performance')} style={styles.levelBox}>
-              <LevelProgress level={d.profile.level} rating={d.profile.rating_avg} />
-            </Pressable>
-          ) : null}
         </View>
 
         <View style={{ paddingHorizontal: 16 }}>
@@ -107,7 +98,13 @@ export default function AccountScreen() {
               sub={d ? (d.skills.length ? d.skills.map((s) => s.category_name).slice(0, 3).join(', ') + (d.skills.length > 3 ? '...' : '') : 'Chưa chọn') : ''}
               onPress={() => navigation.navigate('Skills')}
             />
-            <MenuItem icon="map-marker-radius-outline" label="Khu vực nhận việc" sub={d ? `Bán kính ${String(d.profile.service_radius_km).replace('.', ',')} km quanh vị trí hiện tại` : ''} onPress={() => navigation.navigate('ServiceArea')} last />
+            <MenuItem
+              icon="map-marker-outline"
+              label="Vị trí của tôi"
+              sub={d ? (loc?.updated_at ? `Cập nhật ${timeAgo(loc.updated_at)}` : 'Chưa có vị trí') : ''}
+              onPress={() => navigation.navigate('MyLocation')}
+              last
+            />
           </MenuSection>
 
           <MenuSection title="Xác minh & chứng nhận">
@@ -121,9 +118,15 @@ export default function AccountScreen() {
             />
           </MenuSection>
 
-          <MenuSection title="Đánh giá & hiệu suất">
-            <MenuItem icon="star-outline" label="Đánh giá từ khách hàng" sub={d?.profile.rating_avg ? `★ ${fmtRating(d.profile.rating_avg)} · ${d.profile.rating_count} đánh giá` : 'Chưa có đánh giá'} onPress={() => navigation.navigate('Reviews')} iconColor={colors.warning} />
-            <MenuItem icon="chart-line" label="Hiệu suất làm việc" sub="Điểm tin cậy, tỷ lệ nhận đơn, hoàn thành, hủy" onPress={() => navigation.navigate('Performance')} last />
+          <MenuSection title="Đánh giá">
+            <MenuItem
+              icon="star-outline"
+              label="Đánh giá từ khách hàng"
+              sub={d?.profile.rating_avg ? `★ ${fmtRating(d.profile.rating_avg)} · ${d.profile.rating_count} đánh giá` : 'Chưa có đánh giá'}
+              onPress={() => navigation.navigate('Reviews')}
+              iconColor={colors.warning}
+              last
+            />
           </MenuSection>
 
           <MenuSection title="Tài chính">
@@ -132,22 +135,15 @@ export default function AccountScreen() {
             <MenuItem icon="history" label="Lịch sử ví" onPress={() => navigation.navigate('WalletHistory')} last />
           </MenuSection>
 
-          <MenuSection title="Hỗ trợ">
-            <MenuItem icon="help-circle-outline" label="Trung tâm trợ giúp" onPress={() => navigation.navigate('Help')} />
-            <MenuItem icon="alert-circle-outline" label="Báo cáo sự cố" sub="Khách vắng mặt, không thanh toán..." onPress={() => navigation.navigate('ReportIssue')} />
-            <MenuItem icon="file-document-outline" label="Báo cáo đã gửi" onPress={() => navigation.navigate('Reports')} last />
-          </MenuSection>
-
           <MenuSection title="Cài đặt">
             <MenuItem icon="lock-reset" label="Đổi mật khẩu" onPress={() => navigation.navigate('ChangePassword')} />
-            <MenuItem icon="bell-outline" label="Thông báo" onPress={() => navigation.navigate('Notifications')} />
-            <MenuItem icon="server-network" label="Máy chủ" sub={apiUrl()} last />
+            <MenuItem icon="bell-outline" label="Thông báo" onPress={() => navigation.navigate('Notifications')} last />
           </MenuSection>
 
           <MenuSection>
             <MenuItem icon="logout" label="Đăng xuất" danger onPress={confirmLogout} last />
           </MenuSection>
-          <Text style={styles.version}>Thợ Nhanh Đối Tác, phiên bản {Constants.expoConfig?.version ?? '2.1.0'}</Text>
+          <Text style={styles.version}>Thợ Nhanh Đối Tác, phiên bản {Constants.expoConfig?.version ?? '3.1.0'}</Text>
         </View>
       </ScrollView>
     </View>
@@ -167,6 +163,5 @@ const styles = StyleSheet.create({
   cardStatValue: { fontSize: 20, fontWeight: '800', color: colors.volt, fontVariant: ['tabular-nums'] },
   cardStatLabel: { fontSize: 12, color: 'rgba(255,255,255,0.7)', marginTop: 2 },
   cardDiv: { width: 1, backgroundColor: 'rgba(255,255,255,0.12)' },
-  levelBox: { backgroundColor: colors.bg, borderRadius: radius.lg, padding: 14 },
   version: { textAlign: 'center', fontSize: 12, color: colors.faint, marginTop: 20 },
 });

@@ -66,7 +66,7 @@ export default function ForgotPasswordScreen({ navigation, route }: ScreenProps<
         </View>
         {step === 'email' ? (
           <>
-            <Text style={styles.text}>Nhập email đăng ký, chúng tôi sẽ gửi mã xác nhận 6 chữ số để bạn đặt mật khẩu mới.</Text>
+            <Text style={styles.text}>Nhập email đã đăng ký để nhận mã xác nhận.</Text>
             <TextField label="Email" icon="email-outline" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" placeholder="ten@email.com" />
             <Button title="Gửi mã xác nhận" onPress={send} loading={busy} size="lg" />
           </>

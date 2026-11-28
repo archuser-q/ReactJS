@@ -17,10 +17,7 @@ import type {
   Message,
   Offer,
   Paginated,
-  Performance,
   Period,
-  ProvidersConfig,
-  Report,
   ReviewsPage,
   User,
   Wallet,
@@ -42,17 +39,14 @@ export const api = {
   // ---------- Đăng nhập ----------
   login: (identifier: string, password: string) =>
     http.post<LoginResult>(`${W}/auth/login`, { identifier: identifier.trim(), password }),
-  register: (data: { full_name: string; email: string; password: string; phone?: string | null }) =>
+  register: (data: { full_name: string; email: string; password: string }) =>
     http.post<LoginResult>(`${W}/auth/register`, { ...data, email: data.email.trim() }),
   me: async () => (await http.get<{ user: User }>(`${W}/auth/me`)).user,
-  providers: () => http.get<ProvidersConfig>(`${W}/auth/providers`),
-  google: (token: { id_token?: string; access_token?: string }) => http.post<LoginResult>(`${W}/auth/google`, token),
-  facebook: (accessToken: string) => http.post<LoginResult>(`${W}/auth/facebook`, { access_token: accessToken }),
   forgotPassword: (email: string) =>
     http.post<{ message: string; debug_code?: string }>(`${W}/auth/forgot-password`, { email: email.trim() }),
   resetPassword: (email: string, code: string, newPassword: string) =>
     http.post<{ message: string }>(`${W}/auth/reset-password`, { email: email.trim(), code, new_password: newPassword }),
-  changePassword: (oldPassword: string | null, newPassword: string) =>
+  changePassword: (oldPassword: string, newPassword: string) =>
     http.post<{ message: string }>(`${W}/auth/change-password`, { old_password: oldPassword, new_password: newPassword }),
 
   // ---------- Hồ sơ & xác minh ----------
@@ -63,7 +57,6 @@ export const api = {
     avatar_url?: string | null;
     bio?: string | null;
     experience_years?: number;
-    service_radius_km?: number;
   }) => http.patch<WorkerMe>(`${W}/profile`, data),
   /** Chọn nhóm dịch vụ nhận làm; số năm kinh nghiệm lấy theo hồ sơ (1 con số chung) */
   setSkills: (categoryIds: number[]) => http.put<WorkerSkill[]>(`${W}/skills`, { category_ids: categoryIds }),
@@ -81,11 +74,12 @@ export const api = {
   updateLocation: (latitude: number, longitude: number) => http.patch<unknown>(`${W}/location`, { latitude, longitude }),
   currentOffer: () => http.get<Offer | null>(`${W}/offers/current`),
   acceptOffer: (offerId: number) => http.post<JobDetail>(`${W}/offers/${offerId}/accept`),
-  rejectOffer: (offerId: number, reason?: string | null) => http.post<{ message: string }>(`${W}/offers/${offerId}/reject`, { reason: reason ?? null }),
+  rejectOffer: (offerId: number) => http.post<{ message: string }>(`${W}/offers/${offerId}/reject`),
 
   // ---------- Đơn của tôi ----------
   jobs: (group: JobGroup, page = 1, pageSize = 20) => http.get<Paginated<JobItem>>(`${W}/orders`, { group, page, pageSize }),
   job: (id: number) => http.get<JobDetail>(`${W}/orders/${id}`),
+  /** Bắt đầu sửa (in_progress) cần safetyConfirmed = đã tick đủ các mục kiểm tra an toàn điện */
   advance: (id: number, status: string, safetyConfirmed = false) =>
     http.post<JobDetail>(`${W}/orders/${id}/status`, { status, safety_confirmed: safetyConfirmed }),
   cancelJob: (id: number, reason: string) => http.post<{ id: number; status: string }>(`${W}/orders/${id}/cancel`, { reason }),
@@ -94,9 +88,6 @@ export const api = {
   createQuote: (id: number, description: string, amount: number) =>
     http.post<JobDetail>(`${W}/orders/${id}/extra-quotes`, { description, amount }),
   cancelQuote: (id: number, quoteId: number) => http.post<JobDetail>(`${W}/orders/${id}/extra-quotes/${quoteId}/cancel`),
-  report: (id: number, reason: string, description?: string | null) =>
-    http.post<Report>(`${W}/orders/${id}/report`, { reason, description: description || null }),
-  reports: (page = 1) => http.get<Paginated<Report>>(`${W}/reports`, { page, pageSize: 20 }),
 
   // ---------- Thu nhập & ví ----------
   earningsSummary: (period: Period) => http.get<EarningSummary>(`${W}/earnings/summary`, { period }),
@@ -106,9 +97,8 @@ export const api = {
   withdraw: (amount: number) => http.post<Withdrawal>(`${W}/wallet/withdrawals`, { amount }),
   withdrawals: (page = 1) => http.get<Paginated<Withdrawal>>(`${W}/wallet/withdrawals`, { page, pageSize: 20 }),
 
-  // ---------- Đánh giá & hiệu suất ----------
+  // ---------- Đánh giá ----------
   reviews: (rating: number | null, page = 1) => http.get<ReviewsPage>(`${W}/reviews`, { rating: rating ?? undefined, page, pageSize: 20 }),
-  performance: () => http.get<Performance>(`${W}/performance`),
 
   // ---------- Danh mục dịch vụ ----------
   categories: () => http.get<CatalogCategory[]>(`${W}/catalog/categories`),
@@ -123,12 +113,8 @@ export const api = {
 
   // ---------- Thông báo ----------
   notifications: (page = 1) => http.get<Paginated<AppNotification>>(`${W}/notifications`, { page, pageSize: 30 }),
-  unreadCount: () => http.get<{ unread: number }>(`${W}/notifications/unread-count`),
   markNotificationRead: (id: number) => http.patch<AppNotification>(`${W}/notifications/${id}/read`),
   markAllNotificationsRead: () => http.patch<{ updated: number }>(`${W}/notifications/read-all`),
-  registerDevice: (token: string, platform: 'android' | 'ios' | 'web') =>
-    http.post<{ message: string }>(`${W}/device-tokens`, { token, platform }),
-  removeDevice: (token: string) => http.del<{ message: string }>(`${W}/device-tokens/${encodeURIComponent(token)}`),
 
   upload: uploadImage,
 };
@@ -147,10 +133,6 @@ export const qk = {
   walletTx: ['walletTx'] as const,
   withdrawals: ['withdrawals'] as const,
   reviews: (rating: number | null) => ['reviews', rating] as const,
-  performance: ['performance'] as const,
   notifications: ['notifications'] as const,
-  unread: ['unread'] as const,
   catalog: ['catalog'] as const,
-  reports: ['reports'] as const,
-  providers: ['providers'] as const,
 };

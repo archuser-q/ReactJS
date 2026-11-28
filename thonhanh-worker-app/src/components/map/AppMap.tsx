@@ -1,4 +1,4 @@
-/** Bản đồ trên điện thoại (react-native-webview). Bản web: AppMap.web.tsx */
+/** Bản đồ trên điện thoại (react-native-webview, bản đồ miễn phí OpenStreetMap / MapLibre) */
 import { useEffect, useMemo, useRef, useState, type ComponentType, type RefAttributes } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import RNWebView, { type WebViewMessageEvent } from 'react-native-webview';

@@ -64,7 +64,7 @@ export default function JobsScreen() {
             job={item}
             onPress={() =>
               item.handed_over
-                ? ui.toast('Bạn đã huỷ nhận đơn này, đơn đã chuyển cho thợ khác nên không xem được chi tiết', 'info')
+                ? ui.toast('Đơn đã chuyển cho thợ khác', 'info')
                 : navigation.navigate('JobDetail', { orderId: item.id })
             }
           />
@@ -80,7 +80,7 @@ export default function JobsScreen() {
             icon={group === 'active' ? 'clipboard-text-clock-outline' : group === 'completed' ? 'check-decagram-outline' : 'close-circle-outline'}
             empty={
               group === 'active'
-                ? 'Chưa có việc nào đang làm.\nBật nhận đơn ở Trang chủ để nhận việc mới.'
+                ? 'Chưa có việc nào đang làm'
                 : group === 'completed'
                   ? 'Chưa có đơn hoàn thành'
                   : 'Không có đơn bị hủy'
@@ -116,11 +116,7 @@ export function JobCard({ job, onPress }: { job: JobItem; onPress: () => void })
         </View>
         <Text style={styles.when}>
           {fmtWhen(
-            cancelled
-              ? (job.cancelled_at ?? job.created_at)
-              : job.scheduled_at && job.status !== 'completed'
-                ? job.scheduled_at
-                : (job.completed_at ?? job.accepted_at ?? job.created_at),
+            cancelled ? (job.cancelled_at ?? job.created_at) : (job.completed_at ?? job.accepted_at ?? job.created_at),
           )}
         </Text>
       </View>

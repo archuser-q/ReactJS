@@ -1,8 +1,7 @@
 import { useEffect } from 'react';
-import { AppState, Platform } from 'react-native';
+import { AppState } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
-import * as WebBrowser from 'expo-web-browser';
 import { useFonts } from 'expo-font';
 import { BeVietnamPro_400Regular } from '@expo-google-fonts/be-vietnam-pro/400Regular';
 import { BeVietnamPro_500Medium } from '@expo-google-fonts/be-vietnam-pro/500Medium';
@@ -18,8 +17,6 @@ import RootNavigator from './src/navigation/RootNavigator';
 import { navigationRef } from './src/navigation/types';
 import { colors } from './src/theme';
 
-// Hoàn tất cửa sổ đăng nhập Google/Facebook trên bản web
-WebBrowser.maybeCompleteAuthSession();
 // Giữ màn chờ cho tới khi nạp xong font
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
@@ -50,7 +47,6 @@ export default function App() {
 
   // App quay lại foreground -> tải lại dữ liệu đang xem (đơn mới, trạng thái...)
   useEffect(() => {
-    if (Platform.OS === 'web') return;
     const sub = AppState.addEventListener('change', (s) => focusManager.setFocused(s === 'active'));
     return () => sub.remove();
   }, []);

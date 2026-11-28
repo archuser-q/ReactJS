@@ -97,7 +97,6 @@ export default function PersonalInfoScreen({ navigation }: ScreenProps<'Personal
           <View style={styles.camera}>
             <Icon name={upload.uploading ? 'progress-upload' : 'camera'} size={16} color="#fff" />
           </View>
-          <Text style={styles.avatarHint}>Ảnh đại diện rõ mặt giúp khách tin tưởng hơn</Text>
         </Pressable>
         <TextField label="Họ và tên (như trên CCCD)" icon="account-outline" value={form.full_name} onChangeText={(t) => setForm((f) => ({ ...f, full_name: t }))} error={err.full_name} />
         <TextField
@@ -108,10 +107,9 @@ export default function PersonalInfoScreen({ navigation }: ScreenProps<'Personal
           keyboardType="phone-pad"
           placeholder="09xxxxxxxx"
           error={err.phone}
-          hint="Khách gọi số này khi bạn đang làm đơn của họ"
         />
         <TextField label="Email đăng nhập" icon="email-outline" value={me.data.user.email ?? '(đăng nhập bằng mạng xã hội)'} editable={false} />
-        {/* 1 con số chung cho mọi nhóm dịch vụ thợ nhận làm (máy chủ tự áp cho từng nhóm khi ghép đơn) */}
+        {/* Thợ tự khai, chỉ để khách và admin tham khảo; ghép đơn dùng số đơn đã làm trên hệ thống */}
         <View>
           <Text style={styles.label}>Số năm kinh nghiệm làm thợ điện</Text>
           <View style={styles.expRow}>
@@ -133,7 +131,6 @@ export default function PersonalInfoScreen({ navigation }: ScreenProps<'Personal
               <Icon name="plus" size={22} color={form.experience_years < MAX_YEARS ? colors.primary : colors.faint} />
             </Pressable>
           </View>
-          <Text style={styles.hint}>Áp dụng cho mọi nhóm dịch vụ bạn nhận làm. Kinh nghiệm càng lâu càng được ưu tiên khi ghép đơn.</Text>
         </View>
         <TextField
           label="Giới thiệu bản thân"
@@ -142,7 +139,7 @@ export default function PersonalInfoScreen({ navigation }: ScreenProps<'Personal
           onChangeText={(t) => setForm((f) => ({ ...f, bio: t }))}
           multiline
           maxLength={1000}
-          placeholder="VD: Thợ điện 8 năm, chuyên sửa chập điện, thay aptomat, lắp đèn trang trí. Làm nhanh, gọn, bảo hành 30 ngày."
+          placeholder="VD: Chuyên sửa chập điện, thay aptomat, lắp đèn"
         />
         <Button title={dirty ? 'Lưu thông tin' : 'Chưa có thay đổi'} onPress={save} loading={busy} disabled={!dirty} size="lg" />
       </ScrollView>
@@ -154,7 +151,6 @@ const styles = StyleSheet.create({
   body: { padding: 20, gap: 16, paddingBottom: 40 },
   avatarBox: { alignItems: 'center', gap: 8 },
   camera: { position: 'absolute', top: 58, left: '55%', width: 30, height: 30, borderRadius: 15, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#fff' },
-  avatarHint: { fontSize: 12, color: colors.faint },
   label: { fontSize: 13, fontWeight: '700', color: colors.body, marginBottom: 8 },
   expRow: {
     flexDirection: 'row',
@@ -166,5 +162,4 @@ const styles = StyleSheet.create({
   },
   stepBtn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.white },
   expValue: { fontSize: 18, fontWeight: '800', color: colors.primary },
-  hint: { fontSize: 12, color: colors.faint, marginTop: 6, lineHeight: 17 },
 });

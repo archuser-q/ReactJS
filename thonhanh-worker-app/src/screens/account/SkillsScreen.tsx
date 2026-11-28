@@ -4,7 +4,6 @@ import { Text } from '../../components/Text';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, errMsg, qk } from '../../api';
 import { useWorkerMe } from '../../auth/AuthContext';
-import { Banner } from '../../components/Bits';
 import { Button } from '../../components/Button';
 import { Icon } from '../../components/Icon';
 import { useOverlay } from '../../components/Overlay';
@@ -23,8 +22,8 @@ const yearsText = (y: number) => (y === 0 ? 'Dưới 1 năm' : `${y} năm`);
 
 /**
  * Nhóm dịch vụ (danh mục) thợ nhận làm. Hệ thống chỉ gửi đơn thuộc các nhóm đã chọn.
- * Số năm kinh nghiệm là 1 con số chung (sửa ở Thông tin cá nhân), áp cho mọi nhóm đã chọn —
- * dùng làm tiêu chí "kỹ năng" khi ghép đơn.
+ * Số năm kinh nghiệm thợ tự khai là 1 con số chung (sửa ở Thông tin cá nhân), chỉ để khách / admin tham khảo;
+ * tiêu chí Kinh nghiệm khi ghép đơn dùng số đơn đã hoàn thành cùng nhóm trên hệ thống.
  *
  * Mặc định ở chế độ XEM (chạm nhầm khi cuộn không đổi gì); bấm "Sửa" mới tick / chỉnh số năm,
  * "Lưu" chỉ bật khi có thay đổi. Thợ chưa chọn nhóm nào (đang làm hồ sơ) thì vào thẳng chế độ sửa.
@@ -159,18 +158,13 @@ export default function SkillsScreen({ navigation }: ScreenProps<'Skills'>) {
     const others = groups.filter((g) => !saved.has(g.id));
     return (
       <Screen key="view">
-        <Header
-          title="Nhóm dịch vụ nhận làm"
-          subtitle={`${mine.length}/${groups.length} nhóm`}
-          right={{ icon: 'map-marker-radius-outline', onPress: () => navigation.navigate('ServiceArea'), label: 'Khu vực nhận việc' }}
-        />
+        <Header title="Nhóm dịch vụ nhận làm" subtitle={`${mine.length}/${groups.length} nhóm`} />
         <ScrollView
           contentContainerStyle={styles.body}
           refreshControl={
             <RefreshControl refreshing={me.isRefetching} onRefresh={() => void Promise.all([me.refetch(), catalog.refetch()])} tintColor={colors.primary} />
           }
         >
-          <Banner text="Hệ thống chỉ gửi cho bạn đơn thuộc các nhóm dưới đây. Kinh nghiệm càng lâu càng được ưu tiên khi ghép đơn." />
           {experience}
           {mine.map((g) => (
             <View key={g.id} style={styles.group}>
@@ -216,7 +210,6 @@ export default function SkillsScreen({ navigation }: ScreenProps<'Skills'>) {
         onBack={cancelEdit}
       />
       <ScrollView contentContainerStyle={styles.body}>
-        <Banner text="Tick nhóm bạn làm được. Giá là giá tham chiếu của nền tảng; phát sinh vật tư thì gửi báo giá cho khách duyệt." />
         {experience}
         {groups.map((g) => {
           const on = picked.has(g.id);

@@ -1,15 +1,16 @@
 /**
  * Trang chủ — trả lời 3 câu hỏi của thợ khi mở app:
  *   1. Mình đang nhận đơn hay đang nghỉ?   (thẻ trạng thái + công tắc, bấm cả thẻ cũng được)
- *   2. Có việc nào đang làm dở không?      (khi có việc: thẻ việc thay chỗ thẻ trạng thái, công tắc ẩn đi)
- *   3. Hôm nay được bao nhiêu, lịch hẹn ra sao?
+ *   2. Có việc nào đang làm dở không?      (khi có việc: thẻ việc thay chỗ thẻ trạng thái, công tắc ẩn đi;
+ *                                           đang làm việc thì hệ thống không gửi đơn mới, xong việc tự nhận lại)
+ *   3. Hôm nay được bao nhiêu?
  * Không có bản đồ: bản đồ chỉ xuất hiện khi có đơn cụ thể (lời mời, chi tiết việc).
  * Ba trạng thái loại trừ nhau: Đang nghỉ · Đang nhận đơn (chờ lời mời) · Đang có việc.
  * Thợ chưa được duyệt vẫn vào được Trang chủ: thẻ "hồ sơ" ở trên cùng nói rõ cần làm gì, bấm bật nhận đơn
  * thì báo nộp giấy tờ (chưa gửi) hoặc chờ quản trị viên duyệt (đã gửi).
  */
 import { useState } from 'react';
-import { Linking, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Linking, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -18,7 +19,6 @@ import { useAuth } from '../../auth/AuthContext';
 import { Avatar, Banner, PulseDot, Radar, StatusPill } from '../../components/Bits';
 import { CircuitPattern, FocusStatusBar } from '../../components/Brand';
 import { Icon, type IconName } from '../../components/Icon';
-import { LevelBadge } from '../../components/LevelBadge';
 import { useOverlay } from '../../components/Overlay';
 import { StateView } from '../../components/StateView';
 import { Text } from '../../components/Text';
@@ -28,11 +28,8 @@ import { getCoords, LocationError } from '../../hooks/useLocation';
 import { useRefetchOnFocus } from '../../hooks/useRefetchOnFocus';
 import { useRootNav } from '../../navigation/types';
 import { colors, op, palette, radius, shadow, tabular } from '../../theme';
-import { fmtRating, fmtTime, fmtWhen, fmtWhenInline, JOB_STEPS, money, orderCode, serviceIcon, stepIndex } from '../../utils/format';
+import { fmtRating, JOB_STEPS, money, orderCode, serviceIcon, stepIndex } from '../../utils/format';
 import { useOffer } from './OfferCenter';
-
-// Chế độ ghép do hệ thống chạy (admin đặt); "auto" = hệ thống tự chọn tức thời / theo lô cho từng nhóm đơn
-const MODE_TEXT: Record<string, string> = { instant: 'ghép tức thời', batch: 'ghép theo lô', auto: 'ghép tự động' };
 
 export default function HomeScreen() {
   const navigation = useRootNav();
@@ -53,13 +50,16 @@ export default function HomeScreen() {
   const explainBlocked = async (h: HomeData) => {
     const msg = h.blockers[0] ?? 'Chưa đủ điều kiện nhận đơn';
     if (h.review_state === 'not_submitted') {
-      if (await ui.confirm({ title: 'Chưa nộp giấy tờ xác minh', message: msg, confirmText: 'Nộp giấy tờ', cancelText: 'Để sau', tone: 'warning' })) {
+      const message = 'Hồ sơ được duyệt mới bật nhận đơn được.';
+      if (await ui.confirm({ title: 'Chưa nộp giấy tờ xác minh', message, confirmText: 'Nộp giấy tờ', cancelText: 'Để sau', tone: 'warning' })) {
         navigation.navigate('Onboarding');
       }
     } else if (h.review_state === 'pending') {
-      await ui.alert('Đang chờ duyệt hồ sơ', msg, 'info');
+      await ui.alert('Đang chờ duyệt hồ sơ', 'Duyệt xong app sẽ báo cho bạn.', 'info');
     } else if (h.review_state === 'rejected') {
-      if (await ui.confirm({ title: 'Hồ sơ chưa được duyệt', message: msg, confirmText: 'Cập nhật giấy tờ', cancelText: 'Để sau', tone: 'warning' })) {
+      const note = msg.replace(/^Hồ sơ chưa được duyệt:?\s*/, '');
+      const message = note ? `Lý do: ${note}` : 'Xem lý do và gửi lại giấy tờ.';
+      if (await ui.confirm({ title: 'Hồ sơ chưa được duyệt', message, confirmText: 'Cập nhật giấy tờ', cancelText: 'Để sau', tone: 'warning' })) {
         navigation.navigate('Documents');
       }
     } else if (await ui.confirm({ title: 'Chưa thể nhận đơn', message: h.blockers.join('\n'), confirmText: 'Cập nhật hồ sơ', cancelText: 'Để sau', tone: 'warning' })) {
@@ -83,17 +83,13 @@ export default function HomeScreen() {
           const denied = e instanceof LocationError && e.kind === 'denied';
           const go = await ui.confirm({
             title: denied ? 'Cần quyền vị trí' : 'Không lấy được vị trí',
-            message:
-              Platform.OS === 'web'
-                ? 'Trình duyệt chưa cho lấy vị trí. Bản web dùng để demo: chọn vị trí mô phỏng trên bản đồ?'
-                : denied
-                  ? 'Thợ Nhanh cần vị trí để ghép đơn gần bạn và để khách theo dõi khi bạn tới. Mở Cài đặt để cấp quyền?'
-                  : errMsg(e),
-            confirmText: Platform.OS === 'web' ? 'Chọn trên bản đồ' : denied ? 'Mở Cài đặt' : 'Đã hiểu',
+            message: denied
+              ? 'Cho phép Thợ Nhanh dùng vị trí để nhận đơn gần bạn. Mở Cài đặt?'
+              : errMsg(e),
+            confirmText: denied ? 'Mở Cài đặt' : 'Đã hiểu',
             tone: 'warning',
           });
-          if (go && Platform.OS === 'web') navigation.navigate('ServiceArea');
-          else if (go && denied) void Linking.openSettings();
+          if (go && denied) void Linking.openSettings();
           return;
         }
       }
@@ -106,7 +102,7 @@ export default function HomeScreen() {
           : 'Xong việc này bạn sẽ được nghỉ'
         : next
           ? 'Đã bật nhận đơn'
-          : 'Đã tắt nhận đơn. Nghỉ ngơi nhé!';
+          : 'Đã tắt nhận đơn';
       ui.toast(msg, next ? 'success' : 'info');
     } catch (e) {
       void ui.alert('Không đổi được trạng thái', errMsg(e), 'danger');
@@ -159,8 +155,6 @@ export default function HomeScreen() {
           </View>
           {d ? (
             <View style={styles.headMeta}>
-              <LevelBadge level={d.level} compact />
-              <View style={styles.dot} />
               <Icon name="star" size={13} color={palette.volt} />
               <Text style={styles.headMetaText}>{d.rating_avg ? `${fmtRating(d.rating_avg)} (${d.rating_count} đánh giá)` : 'Chưa có đánh giá'}</Text>
             </View>
@@ -190,13 +184,13 @@ export default function HomeScreen() {
                   onToggleNext={(v) => void toggle(v)}
                 />
               ) : (
-                <StatusCard d={d} online={online} toggling={toggling} onToggle={(v) => void toggle(v)} />
+                <StatusCard online={online} toggling={toggling} onToggle={(v) => void toggle(v)} />
               )}
 
               {/* Đã duyệt mà còn thiếu (SĐT, nhóm dịch vụ): nhắc ngay dưới công tắc */}
               {d.review_state === 'approved' && !d.can_go_online && !job ? <Banner tone="warning" text={d.blockers.join('. ')} /> : null}
               {online && !job && !d.location_fresh ? (
-                <Banner tone="warning" icon="map-marker-alert-outline" text="Chưa cập nhật được vị trí. Giữ app mở và bật GPS để được ghép đơn gần bạn." />
+                <Banner tone="warning" icon="map-marker-alert-outline" text="Chưa lấy được vị trí. Hãy bật GPS." />
               ) : null}
 
               {offer.offer && offer.hidden ? (
@@ -217,7 +211,6 @@ export default function HomeScreen() {
                   <Radar color={palette.live} size={92} />
                   <View style={{ flex: 1, gap: 4 }}>
                     <Text style={styles.waitTitle}>Đang chờ đơn quanh bạn</Text>
-                    <Text style={styles.waitSub}>Có khách phù hợp, lời mời sẽ hiện ngay kèm rung. Giữ app mở để không lỡ đơn.</Text>
                   </View>
                 </View>
               ) : null}
@@ -226,7 +219,7 @@ export default function HomeScreen() {
               <View style={styles.tiles}>
                 <Tile icon="cash-multiple" label="Thu nhập" value={money(d.today.net_income)} onPress={() => navigation.navigate('Main', { screen: 'Earnings' })} />
                 <Tile icon="check-circle-outline" label="Đơn xong" value={String(d.today.completed)} onPress={() => navigation.navigate('Main', { screen: 'Jobs' })} />
-                <Tile icon="star-outline" label="Đánh giá" value={d.rating_avg ? fmtRating(d.rating_avg) : 'Mới'} onPress={() => navigation.navigate('Reviews')} />
+                <Tile icon="star-outline" label="Đánh giá" value={d.rating_count && d.rating_avg ? fmtRating(d.rating_avg) : '0'} onPress={() => navigation.navigate('Reviews')} />
               </View>
               <Pressable style={styles.week} onPress={() => navigation.navigate('Main', { screen: 'Earnings' })}>
                 <Text style={styles.weekText}>
@@ -235,17 +228,6 @@ export default function HomeScreen() {
                 </Text>
                 <Icon name="chevron-right" size={18} color={colors.faint} />
               </Pressable>
-
-              {d.upcoming.length ? (
-                <>
-                  <Text style={styles.section}>Lịch hẹn sắp tới</Text>
-                  <View style={[styles.card, { paddingVertical: 4 }]}>
-                    {d.upcoming.map((j, i) => (
-                      <UpcomingRow key={j.id} job={j} last={i === d.upcoming.length - 1} onPress={() => navigation.navigate('JobDetail', { orderId: j.id })} />
-                    ))}
-                  </View>
-                </>
-              ) : null}
             </>
           )}
         </View>
@@ -268,19 +250,19 @@ function ReviewCard({ d, onPress }: { d: HomeData; onPress: () => void }) {
   if (!r) return null;
   const sub =
     d.review_state === 'not_submitted'
-      ? 'Tải ảnh CCCD 2 mặt và ảnh chân dung, chọn nhóm dịch vụ rồi gửi để quản trị viên duyệt. Được duyệt mới bật nhận đơn được.'
-      : d.review_state === 'pending'
-        ? 'Quản trị viên đang kiểm tra giấy tờ của bạn, thường trong 24 giờ làm việc. Có kết quả app sẽ báo ngay.'
-        : `${d.verification_note ? `Lý do: ${d.verification_note}. ` : ''}Cập nhật giấy tờ rồi gửi lại để được duyệt.`;
+      ? 'CCCD 2 mặt, ảnh chân dung, nhóm dịch vụ'
+      : d.review_state === 'rejected' && d.verification_note
+        ? `Lý do: ${d.verification_note}`
+        : null;
   return (
     <View style={[styles.card, styles.review, { borderColor: op(r.color, 0.35) }]}>
-      <View style={{ flexDirection: 'row', gap: 12 }}>
+      <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
         <View style={[styles.reviewIcon, { backgroundColor: r.bg }]}>
           {d.review_state === 'pending' ? <PulseDot color={r.color} /> : <Icon name={r.icon} size={22} color={r.color} />}
         </View>
         <View style={{ flex: 1, gap: 3 }}>
           <Text style={[styles.reviewTitle, { color: r.color }]}>{r.title}</Text>
-          <Text style={styles.reviewSub}>{sub}</Text>
+          {sub ? <Text style={styles.reviewSub}>{sub}</Text> : null}
         </View>
       </View>
       <Button title={r.action} variant={d.review_state === 'pending' ? 'secondary' : 'primary'} size="sm" onPress={onPress} />
@@ -288,8 +270,7 @@ function ReviewCard({ d, onPress }: { d: HomeData; onPress: () => void }) {
   );
 }
 
-function StatusCard({ d, online, toggling, onToggle }: { d: HomeData; online: boolean; toggling: boolean; onToggle: (next: boolean) => void }) {
-  const radiusKm = String(d.service_radius_km).replace('.', ',');
+function StatusCard({ online, toggling, onToggle }: { online: boolean; toggling: boolean; onToggle: (next: boolean) => void }) {
   return (
     <Pressable
       onPress={() => onToggle(!online)}
@@ -301,13 +282,8 @@ function StatusCard({ d, online, toggling, onToggle }: { d: HomeData; online: bo
       <View style={[styles.statusIcon, { backgroundColor: online ? colors.successBg : colors.line }]}>
         <Icon name={online ? 'lightning-bolt' : 'power'} size={22} color={online ? palette.live : colors.muted} />
       </View>
-      <View style={{ flex: 1, gap: 2 }}>
+      <View style={{ flex: 1 }}>
         <Text style={[styles.statusTitle, online && { color: colors.success }]}>{online ? 'Đang nhận đơn' : 'Đang tạm nghỉ'}</Text>
-        <Text style={styles.statusSub}>
-          {online
-            ? `Bán kính ${radiusKm} km · ${MODE_TEXT[d.matching_mode] ?? 'ghép tức thời'}`
-            : `Bật để nhận đơn trong bán kính ${radiusKm} km`}
-        </Text>
       </View>
       <Toggle value={online} busy={toggling} onChange={onToggle} label="Nhận đơn" />
     </Pressable>
@@ -340,7 +316,6 @@ function ActiveJobCard({
   toggling: boolean;
   onToggleNext: (next: boolean) => void;
 }) {
-  const scheduledLater = job.status === 'accepted' && !!job.scheduled_at;
   const step = Math.max(0, stepIndex(job.status));
   return (
     <Pressable onPress={onOpen} style={({ pressed }) => [styles.card, styles.job, pressed && { opacity: 0.95 }]}>
@@ -350,7 +325,7 @@ function ActiveJobCard({
           <Text style={styles.busyText}>Bận</Text>
         </View>
         <Text style={styles.jobKicker} numberOfLines={1}>
-          {scheduledLater ? `Lịch hẹn ${fmtWhenInline(job.scheduled_at)}` : 'Việc đang làm'}
+          Việc đang làm
         </Text>
         <StatusPill status={job.status} small />
       </View>
@@ -392,38 +367,12 @@ function ActiveJobCard({
         ) : null}
         <Icon name="chevron-right" size={20} color={colors.navy} />
       </View>
+
       {/* Giống "nghỉ sau chuyến này" của app tài xế: đang làm vẫn chọn được có nhận đơn tiếp hay nghỉ */}
       <View style={styles.nextRow}>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.nextTitle}>Nhận đơn mới khi xong việc này</Text>
-          <Text style={styles.nextSub}>{nextOn ? 'Đang làm thì hệ thống tạm dừng gửi đơn' : 'Xong việc này bạn sẽ được nghỉ'}</Text>
-        </View>
+        <Text style={styles.nextTitle}>Nhận đơn mới khi xong việc này</Text>
         <Toggle value={nextOn} busy={toggling} onChange={onToggleNext} label="Nhận đơn mới khi xong việc này" />
       </View>
-    </Pressable>
-  );
-}
-
-function UpcomingRow({ job, last, onPress }: { job: JobItem; last: boolean; onPress: () => void }) {
-  const when = job.scheduled_at ?? job.accepted_at;
-  const day = fmtWhen(when).replace(fmtTime(when), '').replace('·', '').trim();
-  return (
-    <Pressable onPress={onPress} style={[styles.upRow, !last && styles.upLine]}>
-      <View style={styles.upTime}>
-        <Text style={styles.upTimeBig}>{fmtTime(when)}</Text>
-        <Text style={styles.upDay} numberOfLines={1}>
-          {day}
-        </Text>
-      </View>
-      <View style={{ flex: 1 }}>
-        <Text style={styles.upService} numberOfLines={1}>
-          {job.service_name}
-        </Text>
-        <Text style={styles.upAddr} numberOfLines={1}>
-          {job.address_text}
-        </Text>
-      </View>
-      <Text style={styles.upMoney}>{money(job.total_amount)}</Text>
     </Pressable>
   );
 }
@@ -460,7 +409,6 @@ const styles = StyleSheet.create({
   badgeText: { color: '#fff', fontSize: 10, fontWeight: '800' },
   headMeta: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 14 },
   headMetaText: { fontSize: 13, color: 'rgba(255,255,255,0.8)', ...tabular },
-  dot: { width: 3, height: 3, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.4)', marginHorizontal: 2 },
 
   body: { paddingHorizontal: 16, marginTop: -40, gap: 12 },
   card: { backgroundColor: colors.white, borderRadius: radius.xl, padding: 16, ...shadow.sm },
@@ -474,11 +422,9 @@ const styles = StyleSheet.create({
   statusOn: { borderWidth: 1.5, borderColor: op(palette.live, 0.55) },
   statusIcon: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
   statusTitle: { fontSize: 18, fontWeight: '800', color: colors.text },
-  statusSub: { fontSize: 13, color: colors.muted },
 
   waiting: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12 },
   waitTitle: { fontSize: 15, fontWeight: '700', color: colors.text },
-  waitSub: { fontSize: 13, color: colors.muted, lineHeight: 19 },
 
   offerCard: {
     flexDirection: 'row',
@@ -535,9 +481,6 @@ const styles = StyleSheet.create({
     paddingVertical: 13,
   },
   jobBtnText: { color: colors.navy, fontWeight: '800', fontSize: 15 },
-  nextRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.line },
-  nextTitle: { fontSize: 14, fontWeight: '700', color: colors.text },
-  nextSub: { fontSize: 12, color: colors.muted, marginTop: 2 },
   msgBadge: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -548,13 +491,6 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
   },
   msgBadgeText: { color: '#fff', fontSize: 11, fontWeight: '800' },
-
-  upRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
-  upLine: { borderBottomWidth: 1, borderBottomColor: colors.line },
-  upTime: { width: 70, paddingVertical: 6, borderRadius: radius.md, backgroundColor: colors.primaryLight, alignItems: 'center' },
-  upTimeBig: { fontSize: 16, fontWeight: '800', color: colors.navy, ...tabular },
-  upDay: { fontSize: 11, fontWeight: '600', color: colors.muted },
-  upService: { fontSize: 15, fontWeight: '700', color: colors.text },
-  upAddr: { fontSize: 13, color: colors.muted, marginTop: 2 },
-  upMoney: { fontSize: 14, fontWeight: '700', color: colors.body, ...tabular },
+  nextRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.line },
+  nextTitle: { flex: 1, fontSize: 14, fontWeight: '700', color: colors.text },
 });
