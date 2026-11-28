@@ -8,7 +8,7 @@ import { api, errMsg, uploadImage, type LocalImage } from '../api';
 import { useAuth } from '../auth/AuthContext';
 import { pickImages } from '../utils/pickImage';
 import { useApi } from '../hooks/useApi';
-import { money, vnSlot } from '../utils/format';
+import { money } from '../utils/format';
 import { useNav } from '../navigation/NavigationContext';
 import { colors, common, op } from '../theme';
 
@@ -26,9 +26,6 @@ export default function BookScreen() {
   const [addressId, setAddressId] = useState<number | null>(null);
   const [pickAddress, setPickAddress] = useState(false);
   const [desc, setDesc] = useState('');
-  const [when, setWhen] = useState(0);
-  const [day, setDay] = useState(0);
-  const [hour, setHour] = useState<number | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   // Mặc định chọn địa chỉ mặc định
@@ -40,10 +37,6 @@ export default function BookScreen() {
   }, [addresses.data, addressId]);
 
   const address = addresses.data?.find((a) => a.id === addressId) ?? null;
-  const now = Date.now();
-  const hourOk = (h: number) => vnSlot(day, h).ts - now >= MIN_LEAD_MS;
-  const dayOk = (d: number) => vnSlot(d, HOURS[HOURS.length - 1]).ts - now >= MIN_LEAD_MS;
-  const days = DAY_LABELS.map((label, i) => ({ label, i })).filter((d) => dayOk(d.i));
 
   if (!service) {
     return (
@@ -72,14 +65,7 @@ export default function BookScreen() {
       Alert.alert('Thiếu địa chỉ', 'Vui lòng thêm địa chỉ để thợ biết nơi đến.');
       return;
     }
-    let scheduledAt: string | null = null;
-    if (when === 1) {
-      if (hour === null || !hourOk(hour)) {
-        Alert.alert('Chọn giờ hẹn', 'Vui lòng chọn khung giờ (sau hiện tại ít nhất 60 phút). Cần thợ gấp thì chọn "Ngay bây giờ".');
-        return;
-      }
-      scheduledAt = vnSlot(day, hour).iso;
-    }
+    
     setSubmitting(true);
     try {
       // Tải ảnh tình trạng lên trước (POST /api/uploads), rồi gửi URL kèm đơn — thợ xem được trong lời mời
@@ -90,7 +76,6 @@ export default function BookScreen() {
         service_id: service.id,
         address_id: address.id,
         description: desc.trim() || null,
-        scheduled_at: scheduledAt,
         image_urls: imageUrls,
       });
       navigate('match', { orderId: order.id });
@@ -192,55 +177,6 @@ export default function BookScreen() {
             )}
           </View>
 
-          {/* Thời gian */}
-          <View>
-            <Text style={common.label}>Thời gian</Text>
-            <View style={{ flexDirection: 'row', gap: 12 }}>
-              {['Ngay bây giờ', 'Đặt lịch hẹn'].map((opt, i) => {
-                const on = when === i;
-                return (
-                  <Pressable
-                    key={opt}
-                    onPress={() => setWhen(i)}
-                    style={[styles.timeBtn, on && { backgroundColor: colors.primary, borderColor: colors.primary }]}
-                  >
-                    <Text style={[styles.timeText, on && { color: '#fff' }]}>{opt}</Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-            {when === 1 && (
-              <View style={{ marginTop: 12, gap: 10 }}>
-                <View style={{ flexDirection: 'row', gap: 8 }}>
-                  {days.map((d) => {
-                    const on = day === d.i;
-                    return (
-                      <Pressable
-                        key={d.i}
-                        onPress={() => {
-                          setDay(d.i);
-                          setHour(null);
-                        }}
-                        style={[styles.chip, on && styles.chipOn]}
-                      >
-                        <Text style={[styles.chipText, on && { color: '#fff' }]}>{d.label}</Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-                <View style={styles.hours}>
-                  {HOURS.filter(hourOk).map((h) => {
-                    const on = hour === h;
-                    return (
-                      <Pressable key={h} onPress={() => setHour(h)} style={[styles.chip, on && styles.chipOn]}>
-                        <Text style={[styles.chipText, on && { color: '#fff' }]}>{`${h.toString().padStart(2, '0')}:00`}</Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              </View>
-            )}
-          </View>
 
           {/* Mô tả */}
           <View>

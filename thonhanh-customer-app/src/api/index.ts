@@ -68,7 +68,6 @@ export const api = {
     service_id: number;
     address_id: number;
     description?: string | null;
-    scheduled_at?: string | null;
     /** URL ảnh tình trạng đã tải lên qua uploadImage (tối đa 6) */
     image_urls?: string[];
   }) => http.post<OrderDetail>('/orders', data),

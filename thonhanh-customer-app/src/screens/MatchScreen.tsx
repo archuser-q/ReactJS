@@ -16,15 +16,12 @@ import { colors, mono, op } from '../theme';
 // Realtime (Socket.IO) là chính; hỏi lại server định kỳ để phòng mất kết nối
 const POLL_MS = 15000;
 
-const MODE_LABEL = { instant: 'tức thời', batch: 'theo lô', auto: 'tự động' } as const;
-
 /** Dòng tiến độ tìm thợ: đợt mời, số lời mời đã gửi, giờ hệ thống tự huỷ nếu chưa có thợ */
 function searchingText(order: OrderDetail): string {
   const s = order.searching;
-  if (order.scheduled_at && !s?.offers_sent) return 'Đơn hẹn giờ: hệ thống sẽ mời thợ trước giờ hẹn';
   if (!s || s.offers_sent === 0) return 'Đang tìm thợ đang bật nhận đơn gần bạn...';
-  const parts = [`Đợt mời ${Math.max(1, s.rounds)} · đã mời ${s.offers_sent} thợ (ghép ${MODE_LABEL[s.mode] ?? s.mode})`];
-  if (s.deadline_at && !order.scheduled_at) parts.push(`chờ tối đa tới ${fmtTime(s.deadline_at)}`);
+  const parts = [`Đã mời ${s.offers_sent} thợ`];
+  if (s.deadline_at) parts.push(`chờ tối đa tới ${fmtTime(s.deadline_at)}`);
   return parts.join(' · ');
 }
 
@@ -83,7 +80,6 @@ export default function MatchScreen() {
   const km =
     t?.worker_lat != null && t.worker_lng != null ? haversineKm(t.worker_lat, t.worker_lng, order.lat, order.lng) : null;
   const avg = w && w.rating_count > 0 ? w.rating_avg : null;
-  const trust = Math.round((w?.trust_score ?? 0) * 100);
 
   const subtitle =
     WAITING_STATUSES.includes(order.status)
@@ -104,8 +100,8 @@ export default function MatchScreen() {
           <Icon name="lightning-bolt" size={14} color={colors.blue500} />
           <Text style={styles.infoText}>
             Hệ thống tự gửi lời mời cho thợ phù hợp nhất theo{' '}
-            <Text style={{ fontWeight: '700' }}>khoảng cách, độ tin cậy, kinh nghiệm</Text>. Ai nhận trước sẽ đến; đông đơn thì
-            hệ thống ghép theo lô (Hungarian) để mọi người đều có thợ gần.
+            <Text style={{ fontWeight: '700' }}>khoảng cách, độ tin cậy, kinh nghiệm</Text>. Đơn đặt trước được xét trước; hệ thống
+            mời lần lượt từng thợ cho đến khi có người nhận.
           </Text>
         </View>
 
@@ -159,9 +155,7 @@ export default function MatchScreen() {
                   <Text style={[styles.price, { color: colors.primary }]}>{money(order.total_amount)}</Text>
                 </View>
                 <Text style={styles.spec}>
-                  {w.level.name}
-                  {w.experience_years ? ` · ${w.experience_years} năm kinh nghiệm` : ''}
-                  {w.has_certificate ? ' · có chứng chỉ nghề điện' : ''}
+                  {w.experience_years ? `${w.experience_years} năm kinh nghiệm` : 'Thợ điện'}
                 </Text>
                 <View style={styles.meta}>
                   <View style={styles.metaItem}>
@@ -183,14 +177,6 @@ export default function MatchScreen() {
                   )}
                 </View>
               </View>
-            </View>
-
-            <View style={styles.trustRow}>
-              <Icon name="shield-check" size={14} color={colors.emerald500} />
-              <View style={styles.trackBar}>
-                <View style={[styles.fill, { width: `${trust}%` }]} />
-              </View>
-              <Text style={styles.trust}>{trust}/100</Text>
             </View>
 
             <Pressable onPress={() => navigate('track', { orderId: order.id })} style={styles.choose}>

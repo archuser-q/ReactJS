@@ -128,7 +128,6 @@ export default function ProfileScreen() {
         </ProfileSection>
         <ProfileSection title="Hỗ trợ">
           <ProfileItem label="Trung tâm trợ giúp" icon="help-circle-outline" onPress={() => navigate('help')} />
-          <ProfileItem label="Liên hệ CSKH" icon="phone-outline" sub="Hỗ trợ 24/7" onPress={() => navigate('support')} />
         </ProfileSection>
         <View style={{ marginTop: 16 }}>
           <ProfileItem label="Đăng xuất" icon="logout" danger onPress={confirmLogout} />

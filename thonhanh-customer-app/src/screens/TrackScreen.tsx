@@ -199,7 +199,6 @@ export default function TrackScreen() {
     { label: 'Dịch vụ', value: o.service_name },
     { label: 'Mã đơn', value: o.code },
     { label: 'Địa chỉ', value: o.address_text },
-    ...(o.scheduled_at ? [{ label: 'Lịch hẹn', value: fmtDateTime(o.scheduled_at) }] : []),
     ...(o.description ? [{ label: 'Mô tả', value: o.description }] : []),
     { label: o.final_price != null ? 'Thành tiền' : 'Giá ước tính', value: money(o.total_amount) },
     ...(paid ? [{ label: 'Đã thanh toán', value: `${PAYMENT_METHOD_LABEL[paid.method]} · ${fmtDate(paid.paid_at)}` }] : []),
@@ -246,7 +245,7 @@ export default function TrackScreen() {
         keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl refreshing={q.refreshing} onRefresh={q.refresh} tintColor={colors.primary} colors={[colors.primary]} />}
       >
-        {/* Thợ */}
+                {/* Thợ */}
         <View style={styles.workerRow}>
           {o.worker ? (
             <>
@@ -256,13 +255,12 @@ export default function TrackScreen() {
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.wName}>{o.worker.full_name}</Text>
-                <Text style={styles.wSub}>
-                  {o.worker.level?.name ?? 'Thợ'}
-                  {o.worker.has_certificate ? ' · có chứng chỉ' : ''} · {o.code}
-                </Text>
+                <Text style={styles.wSub}>Thợ điện · {o.code}</Text>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 2 }}>
-                  <Icon name="shield-check" size={12} color={colors.emerald500} />
-                  <Text style={{ fontSize: 12, fontWeight: '600', color: colors.text }}>{Math.round(o.worker.trust_score * 100)}</Text>
+                  <Icon name="star" size={12} color={colors.amber400} />
+                  <Text style={{ fontSize: 12, fontWeight: '600', color: colors.text }}>
+                    {o.worker.rating_count > 0 ? o.worker.rating_avg.toFixed(1) : 'Mới'}
+                  </Text>
                   <Text style={{ fontSize: 12, color: colors.gray400 }}>
                     ({o.worker.rating_count} đánh giá{km !== null && live ? ` · cách ${fmtKm(km)}` : ''})
                   </Text>
