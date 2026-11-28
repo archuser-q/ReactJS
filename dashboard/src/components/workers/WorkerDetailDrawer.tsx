@@ -16,7 +16,6 @@ import VerificationTag from './VerificationTag'
 import WorkerOrdersTab from './WorkerOrdersTab'
 import WorkerReviewsTab from './WorkerReviewsTab'
 import WorkerWalletTab from './WorkerWalletTab'
-import WorkerIssuesTab from './WorkerIssuesTab'
 import OrderDetailDrawer from '../orders/OrderDetailDrawer'
 
 type TabKey = 'profile' | 'orders' | 'reviews' | 'issues' | 'wallet'
@@ -262,17 +261,6 @@ export default function WorkerDetailDrawer({ workerId, onClose, onChanged }: Pro
                 key: 'reviews',
                 label: `Đánh giá (${w.rating_count})`,
                 children: <WorkerReviewsTab key={w.id} workerId={w.id} onOpenOrder={setOrderId} />,
-              },
-              {
-                key: 'issues',
-                label: (
-                  <Badge count={data.stats.open_issues} size="small" offset={[8, -2]}>
-                    Sự cố ({data.stats.reports + data.stats.customer_complaints})
-                  </Badge>
-                ),
-                children: (
-                  <WorkerIssuesTab key={w.id} workerId={w.id} stats={data.stats} onChanged={() => load(w.id, true)} />
-                ),
               },
               {
                 key: 'wallet',

@@ -17,7 +17,6 @@ export default function PendingTasks({ pending }: { pending: PendingCounts }) {
       to: '/finance',
       sub: pending.withdrawals_pending ? formatMoney(pending.withdrawals_pending_amount) : undefined,
     },
-    { title: 'Báo cáo sự cố của thợ', value: pending.reports_open, icon: <AlertOutlined />, to: '/complaints' },
     { title: 'Đơn đang tìm thợ', value: pending.orders_matching, icon: <ClockCircleOutlined />, to: '/monitor',
       sub: pending.orders_waiting_long ? `${pending.orders_waiting_long} đơn chờ quá 5 phút` : undefined },
   ]

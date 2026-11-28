@@ -14,9 +14,7 @@ const items: MenuItem[] = [
   { key: '/services', icon: <AppstoreOutlined />, label: 'Dịch vụ' },
   { key: '/orders', icon: <FileTextOutlined />, label: 'Đơn hàng' },
   { key: '/finance', icon: <WalletOutlined />, label: 'Tài chính' },
-  { key: '/complaints', icon: <WarningOutlined />, label: 'Khiếu nại' },
   { key: '/reports', icon: <BarChartOutlined />, label: 'Thống kê' },
-  { key: '/matching', icon: <NodeIndexOutlined />, label: 'Ghép cặp' },
 ]
 
 export default function AppSidebar(){

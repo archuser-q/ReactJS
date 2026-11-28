@@ -7,7 +7,6 @@ export default function StatCards({ stats }: { stats: OverviewStats }) {
     { title: 'Doanh thu tháng này', value: stats.revenue_month, suffix: '₫', icon: <DollarOutlined /> },
     { title: 'Đơn hàng hôm nay', value: stats.orders_today, icon: <ShoppingCartOutlined /> },
     { title: 'Thợ đang trực tuyến', value: stats.workers_online, icon: <TeamOutlined /> },
-    { title: 'Khiếu nại chưa xử lý', value: stats.open_complaints, icon: <WarningOutlined /> },
   ]
 
   return (
