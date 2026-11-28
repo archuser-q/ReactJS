@@ -6,7 +6,6 @@ import { Icon } from '../components/Icon';
 import { Screen } from '../components/Screen';
 import { AuthError, AuthField } from '../components/auth/AuthField';
 import { PasswordRules } from '../components/auth/PasswordRules';
-import { SocialButtons } from '../components/auth/SocialButtons';
 import { useAuth } from '../auth/AuthContext';
 import { api, errMsg, pingServer } from '../api';
 import { defaultServerUrl, isServerOverridden, normalizeServer, serverUrl, setServerOverride } from '../config/env';
@@ -124,13 +123,6 @@ function SignInForm({ mode, setMode }: { mode: 'login' | 'register'; setMode: (m
 
       <AuthError text={error} />
       <GradientButton title={isRegister ? 'Đăng ký' : 'Đăng nhập'} onPress={submit} loading={loading} style={{ marginTop: 20 }} />
-
-      <View style={styles.or}>
-        <View style={styles.line} />
-        <Text style={styles.orText}>hoặc</Text>
-        <View style={styles.line} />
-      </View>
-      <SocialButtons disabled={loading} />
 
       <Pressable
         onPress={() => {

@@ -31,8 +31,4 @@ export const FAQS = [
     q: 'Thợ báo thêm chi phí phát sinh thì sao?',
     a: 'Mọi chi phí phát sinh đều hiện trong màn Theo dõi đơn để bạn Đồng ý hoặc Từ chối. Chỉ khoản bạn đồng ý mới được cộng vào hóa đơn.',
   },
-  {
-    q: 'Nếu thợ làm không đạt yêu cầu thì sao?',
-    a: 'Đơn hoàn thành có phiếu bảo hành. Trong thời hạn bảo hành, mở đơn ở Lịch sử và bấm "Yêu cầu bảo hành"; ngoài ra bạn có thể gửi khiếu nại cho CSKH.',
-  },
 ];

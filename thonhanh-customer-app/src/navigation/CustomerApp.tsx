@@ -24,7 +24,6 @@ import HelpCenterScreen from '../screens/HelpCenterScreen';
 import SupportContactScreen from '../screens/SupportContactScreen';
 import NotificationsScreen from '../screens/NotificationsScreen';
 import ChangePasswordScreen from '../screens/ChangePasswordScreen';
-import { usePushRegistration } from '../hooks/usePushRegistration';
 
 const SCREENS: Record<ScreenName, ComponentType> = {
   home: HomeScreen,
@@ -55,8 +54,6 @@ function LoggedInApp() {
   const [orderId, setOrderId] = useState<number | null>(null);
   const [backOverride, setBackOverride] = useState<{ from: ScreenName; to: ScreenName } | null>(null);
   const [keyboardOpen, setKeyboardOpen] = useState(false);
-  // Đăng ký nhận thông báo đẩy (chỉ bản build, Expo Go bỏ qua)
-  usePushRegistration(true);
 
   const navigate = useCallback((s: ScreenName, params?: NavParams) => {
     if (params?.service) setService(params.service);

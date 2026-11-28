@@ -15,14 +15,6 @@ export type User = {
 
 export type AuthResult = { token: string; user: User; is_new?: boolean };
 
-/** Cấu hình đăng nhập Google / Facebook do backend trả (null = máy chủ chưa bật) */
-export type ProvidersConfig = {
-  google: { web_client_id: string | null; android_client_id: string | null; ios_client_id: string | null } | null;
-  facebook: { app_id: string } | null;
-  password_reset_by_email: boolean;
-  smtp_configured: boolean;
-};
-
 /** Danh sách có phân trang — giống bên dashboard: { items, total, page, pageSize } */
 export type Paginated<T> = { items: T[]; total: number; page: number; pageSize: number };
 
@@ -145,11 +137,6 @@ export type Payment = {
 
 export type Review = { id: number; rating: number; comment: string | null; created_at: string };
 
-export type Warranty = {
-  until: string;
-  active: boolean;
-  claim_status: 'open' | 'processing' | 'resolved' | 'rejected' | null;
-};
 
 export type OrderDetail = OrderItem & {
   offers: { total: number; waiting: number };
@@ -159,12 +146,9 @@ export type OrderDetail = OrderItem & {
   extra_quotes: ExtraQuote[];
   payments: Payment[];
   review: Review | null;
-  warranty: Warranty | null;
   can_cancel: boolean;
   can_pay: boolean;
   can_review: boolean;
-  can_claim_warranty: boolean;
-  can_complain: boolean;
 };
 
 export type Tracking = {
@@ -214,18 +198,6 @@ export type MyReview = {
 };
 
 export type MyPayment = Payment & { order_id: number; order_code: string; service_name: string };
-
-export type Complaint = {
-  id: number;
-  order_id: number;
-  type: 'complaint' | 'warranty';
-  title: string;
-  content: string;
-  status: 'open' | 'processing' | 'resolved' | 'rejected';
-  resolution: string | null;
-  created_at: string;
-  resolved_at: string | null;
-};
 
 export type AppNotification = {
   id: number;

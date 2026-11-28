@@ -89,8 +89,6 @@ export default function TrackScreen() {
 
   const [busy, setBusy] = useState(false);
   const [method, setMethod] = useState<PaymentMethod>('momo');
-  const [issueOpen, setIssueOpen] = useState(false);
-  const [issueText, setIssueText] = useState('');
   const [viewing, setViewing] = useState<string | null>(null);
 
   const o = q.data?.order;
@@ -139,10 +137,6 @@ export default function TrackScreen() {
   const cancelled = o.status === 'cancelled';
   const pendingQuotes = o.extra_quotes.filter((x) => x.status === 'pending');
   const paid = o.payments.find((p) => p.status === 'success');
-  // Còn bảo hành và chưa có yêu cầu đang xử lý -> gửi yêu cầu bảo hành, ngược lại là khiếu nại
-  const warrantyActive = o.can_claim_warranty;
-  const canReport = o.can_complain || o.can_claim_warranty;
-  const claimOpen = o.warranty?.claim_status === 'open' || o.warranty?.claim_status === 'processing';
 
   /** Chạy 1 thao tác rồi tải lại đơn, lỗi thì báo */
   const act = async (fn: () => Promise<unknown>, okMsg?: string) => {
@@ -181,20 +175,6 @@ export default function TrackScreen() {
       );
     });
 
-  const sendIssue = () => {
-    const text = issueText.trim();
-    if (text.length < 3) {
-      Alert.alert('Thiếu nội dung', 'Vui lòng mô tả vấn đề (ít nhất 3 ký tự).');
-      return;
-    }
-    void act(async () => {
-      if (warrantyActive) await api.claimWarranty(o.id, text);
-      else await api.createComplaint(o.id, `Khiếu nại đơn ${o.code}`, text);
-      setIssueText('');
-      setIssueOpen(false);
-    }, warrantyActive ? 'Đã gửi yêu cầu bảo hành' : 'Đã gửi khiếu nại, CSKH sẽ liên hệ bạn sớm');
-  };
-
   const details = [
     { label: 'Dịch vụ', value: o.service_name },
     { label: 'Mã đơn', value: o.code },
@@ -202,14 +182,6 @@ export default function TrackScreen() {
     ...(o.description ? [{ label: 'Mô tả', value: o.description }] : []),
     { label: o.final_price != null ? 'Thành tiền' : 'Giá ước tính', value: money(o.total_amount) },
     ...(paid ? [{ label: 'Đã thanh toán', value: `${PAYMENT_METHOD_LABEL[paid.method]} · ${fmtDate(paid.paid_at)}` }] : []),
-    ...(o.warranty
-      ? [{
-          label: 'Bảo hành',
-          value: o.warranty.active
-            ? `Đến ${fmtDate(o.warranty.until)}${claimOpen ? ' · đang xử lý yêu cầu' : ''}`
-            : `Đã hết hạn (${fmtDate(o.warranty.until)})`,
-        }]
-      : []),
     ...o.extra_quotes
       .filter((x) => x.status !== 'pending')
       .map((x) => ({ label: 'Phát sinh', value: `${x.description} · ${money(x.amount)} (${QUOTE_STATUS[x.status] ?? x.status})` })),
@@ -422,40 +394,6 @@ export default function TrackScreen() {
           </View>
         )}
 
-        {/* Bảo hành / khiếu nại */}
-        {canReport && (
-          <View style={{ marginTop: 16 }}>
-            {!issueOpen ? (
-              <Pressable onPress={() => setIssueOpen(true)} style={styles.linkRow} hitSlop={6}>
-                <Icon name={warrantyActive ? 'shield-refresh-outline' : 'alert-circle-outline'} size={16} color={colors.gray500} />
-                <Text style={styles.linkText}>{warrantyActive ? 'Yêu cầu bảo hành' : 'Báo sự cố / khiếu nại'}</Text>
-              </Pressable>
-            ) : (
-              <View style={{ gap: 8 }}>
-                <Text style={common.label}>{warrantyActive ? 'Yêu cầu bảo hành' : 'Khiếu nại'}</Text>
-                <TextInput
-                  style={common.textarea}
-                  multiline
-                  numberOfLines={3}
-                  maxLength={2000}
-                  placeholder={warrantyActive ? 'Mô tả lỗi cần bảo hành...' : 'Mô tả vấn đề bạn gặp...'}
-                  placeholderTextColor={colors.gray400}
-                  value={issueText}
-                  onChangeText={setIssueText}
-                  selectionColor={colors.primary}
-                />
-                <View style={{ flexDirection: 'row', gap: 8 }}>
-                  <Pressable onPress={() => setIssueOpen(false)} style={[styles.outlineBtn, { flex: 1 }]}>
-                    <Text style={styles.outlineText}>Đóng</Text>
-                  </Pressable>
-                  <Pressable disabled={busy} onPress={sendIssue} style={[styles.solidBtn, { flex: 1 }]}>
-                    <Text style={styles.solidText}>Gửi</Text>
-                  </Pressable>
-                </View>
-              </View>
-            )}
-          </View>
-        )}
 
         {/* Hủy đơn */}
         {o.can_cancel && (

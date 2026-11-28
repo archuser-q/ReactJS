@@ -3,7 +3,6 @@ import * as SecureStore from 'expo-secure-store';
 import { api, setOnUnauthorized, setToken, type AuthResult, type User } from '../api';
 import { loadServerOverride } from '../config/env';
 import { connectSocket, disconnectSocket } from '../realtime/socket';
-import { unregisterPush } from '../hooks/usePushRegistration';
 
 const TOKEN_KEY = 'thonhanh_token';
 
@@ -42,7 +41,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [booting, setBooting] = useState(true);
 
   const logout = useCallback(async () => {
-    await unregisterPush();
     await saveToken(null);
     setUserState(null);
   }, []);

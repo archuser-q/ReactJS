@@ -6,13 +6,11 @@ import type {
   AuthResult,
   CatalogCategory,
   CatalogService,
-  Complaint,
   ExtraQuote,
   Message,
   MyPayment,
   MyReview,
   OrderDetail,
-  ProvidersConfig,
   OrderGroup,
   OrderItem,
   Paginated,
@@ -36,16 +34,11 @@ export const api = {
   register: (data: { full_name: string; email: string; phone: string; password: string }) =>
     http.post<AuthResult>('/auth/register', data),
   me: () => http.get<{ user: User; has_password: boolean }>('/auth/me'),
-  providers: () => http.get<ProvidersConfig>('/auth/providers'),
-  google: (tokens: { id_token?: string; access_token?: string }) => http.post<AuthResult>('/auth/google', tokens),
-  facebook: (accessToken: string) => http.post<AuthResult>('/auth/facebook', { access_token: accessToken }),
   forgotPassword: (email: string) => http.post<{ message: string; debug_code?: string }>('/auth/forgot-password', { email }),
   resetPassword: (email: string, code: string, newPassword: string) =>
     http.post<{ message: string }>('/auth/reset-password', { email, code, new_password: newPassword }),
   changePassword: (oldPassword: string | null, newPassword: string) =>
     http.post<{ message: string }>('/auth/change-password', { old_password: oldPassword, new_password: newPassword }),
-  registerDevice: (token: string, platform: 'android' | 'ios') => http.post<{ message: string }>('/device-tokens', { token, platform }),
-  removeDevice: (token: string) => http.del<{ message: string }>(`/device-tokens/${encodeURIComponent(token)}`),
 
   // Hồ sơ, địa chỉ
   updateProfile: async (data: { full_name?: string; email?: string | null; phone?: string | null; avatar_url?: string | null }) =>
@@ -92,15 +85,10 @@ export const api = {
   sandboxConfirm: (paymentId: number) => http.post<Payment>(`/payments/${paymentId}/sandbox-confirm`),
   listMyPayments: (q: Page = {}) => http.get<Paginated<MyPayment>>('/payments', q),
 
-  // Đánh giá, khiếu nại, bảo hành
+  // Đánh giá
   createReview: (orderId: number, rating: number, comment: string | null) =>
     http.post<Review>(`/orders/${orderId}/review`, { rating, comment }),
   listMyReviews: (q: Page = {}) => http.get<Paginated<MyReview>>('/reviews', q),
-  createComplaint: (orderId: number, title: string, content: string) =>
-    http.post<Complaint>(`/orders/${orderId}/complaints`, { title, content }),
-  claimWarranty: (orderId: number, content: string) => http.post<Complaint>(`/orders/${orderId}/warranty-claim`, { content }),
-  listMyComplaints: () => http.get<Complaint[]>('/complaints'),
-
   // Thông báo
   listNotifications: (q: { unread_only?: boolean } & Page = {}) =>
     http.get<Paginated<AppNotification>>('/notifications', q),
