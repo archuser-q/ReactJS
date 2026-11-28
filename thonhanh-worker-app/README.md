@@ -14,7 +14,7 @@ rút tiền, xem đánh giá.
 
 ## Chạy
 
-Cần: backend đang chạy (repo `nodejs`: `npm run dev`, cổng 3000), Node.js 22.13+ hoặc 24.3+ (SDK 58 không chạy với
+Cần: backend đang chạy (repo `nodejs`: `docker compose up -d --build`, cổng 3000), Node.js 22.13+ hoặc 24.3+ (SDK 58 không chạy với
 bản lẻ 23, 25), điện thoại cài **Expo Go** bản hỗ trợ SDK 58, điện thoại và máy tính **cùng Wi-Fi**.
 
 ```bash
@@ -48,15 +48,15 @@ New-NetFirewallRule -DisplayName "Tho Nhanh demo" -Direction Inbound -Protocol T
 Các lệnh `demo:customer` chạy trong thư mục backend (đóng vai khách, gọi đúng API app khách):
 
 1. Đăng nhập `tho@thonhanh.vn`, cho phép vị trí, bật công tắc **Nhận đơn** ở Trang chủ.
-2. `npm run demo:customer -- order --near tho@thonhanh.vn` → lời mời hiện ngay (thực nhận, khoảng cách, đếm ngược) → **Nhận đơn**.
+2. `docker compose exec api npm run demo:customer -- order --near tho@thonhanh.vn` → lời mời hiện ngay (thực nhận, khoảng cách, đếm ngược) → **Nhận đơn**.
 3. Vuốt *Bắt đầu di chuyển* → vuốt *Đã đến nơi*.
 4. **Báo giá phát sinh** (nội dung + số tiền) → nút *Bắt đầu sửa* bị khoá tới khi khách trả lời;
-   khách đồng ý: `npm run demo:customer -- quote <mã đơn>`.
-5. Tick đủ 4 mục **an toàn điện** → vuốt *Bắt đầu sửa* → chụp ảnh sau → vuốt *Hoàn thành*. Khách trả và đánh giá: `npm run demo:customer -- pay <mã đơn>`,
-   `npm run demo:customer -- review <mã đơn> --stars 5`.
+   khách đồng ý: `docker compose exec api npm run demo:customer -- quote <mã đơn>`.
+5. Tick đủ 4 mục **an toàn điện** → vuốt *Bắt đầu sửa* → chụp ảnh sau → vuốt *Hoàn thành*. Khách trả và đánh giá: `docker compose exec api npm run demo:customer -- pay <mã đơn>`,
+   `docker compose exec api npm run demo:customer -- review <mã đơn> --stars 5`.
 6. Tab **Thu nhập**: ví cộng 85 % tiền đơn; *Rút tiền* → web quản trị duyệt (Tài chính → Duyệt rút tiền).
-7. Nhiều đơn cùng lúc: `npm run bots` (thợ ảo) rồi `npm run demo:customer -- rush --count 12`;
-   `npm run demo:customer -- show <mã đơn>` xem lời mời gửi cho ai, đứng thứ mấy, điểm bao nhiêu.
+7. Nhiều đơn cùng lúc: `docker compose exec api npm run bots` (thợ ảo) rồi `docker compose exec api npm run demo:customer -- rush --count 12`;
+   `docker compose exec api npm run demo:customer -- show <mã đơn>` xem lời mời gửi cho ai, đứng thứ mấy, điểm bao nhiêu.
 
 ## Màn hình
 
@@ -108,5 +108,5 @@ khi mất kết nối. Quay lại màn hình hoặc kéo xuống cũng tải l�
 | Bật nhận đơn bị báo "chưa gửi hồ sơ" / "đang chờ duyệt" | đúng thiết kế: thợ chưa được duyệt chưa nhận đơn được. Nộp ảnh ở Hồ sơ → Giấy tờ xác minh, chờ admin duyệt |
 | Bản đồ trống | điện thoại cần Internet để tải bản đồ (OpenFreeMap / OpenStreetMap) |
 | Bật nhận đơn nhưng không có lời mời | cho phép vị trí; vị trí phải mới hơn 10 phút; đơn phải đúng nhóm dịch vụ và cách ≤ 10 km |
-| Đăng nhập báo sai mật khẩu với tài khoản demo | CSDL cũ: chạy `npm run db:reset` ở backend |
+| Đăng nhập báo sai mật khẩu với tài khoản demo | CSDL cũ: ở thư mục backend chạy `docker compose down -v` rồi `docker compose up -d --build` |
 | Metro báo *Unable to resolve module …* sau khi cập nhật app | chạy lại `npm install`, rồi `npx expo start -c` |

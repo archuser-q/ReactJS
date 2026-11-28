@@ -69,9 +69,6 @@ export type OrderStatus =
 
 export type OrderGroup = 'active' | 'completed' | 'cancelled';
 
-/** Hạng thợ theo số đơn hoàn thành + điểm đánh giá (chỉ để hiển thị) */
-export type WorkerLevel = { key: 'dong' | 'bac' | 'vang' | 'kim_cuong'; name: string; completed: number };
-
 export type WorkerBrief = {
   id: number;
   full_name: string;
@@ -79,12 +76,8 @@ export type WorkerBrief = {
   avatar_url: string | null;
   rating_avg: number; // 0..5
   rating_count: number;
-  trust_score: number; // 0..1
   total_jobs: number;
   experience_years: number;
-  /** Chỉ có ở chi tiết đơn */
-  level?: WorkerLevel;
-  has_certificate?: boolean;
 };
 
 export type OrderItem = {
@@ -99,9 +92,6 @@ export type OrderItem = {
   lng: number;
   description: string | null;
   image_urls: string[];
-  scheduled_at: string | null;
-  /** Chế độ ghép thực tế hệ thống đã dùng (khách không chọn) */
-  matching_mode: 'instant' | 'batch';
   estimated_price: number;
   extra_amount: number;
   final_price: number | null;
@@ -135,12 +125,8 @@ export type OrderPhoto = { id: number; kind: 'before' | 'after'; url: string; cr
 
 /** Tiến độ tìm thợ của bộ điều phối (khi đơn đang ở trạng thái matching) */
 export type SearchingInfo = {
-  mode: 'instant' | 'batch' | 'auto';
-  rounds: number;
   offers_sent: number;
-  last_candidates: number | null;
   deadline_at: string;
-  last_attempt_at: string | null;
 };
 
 /** Thợ Nhanh không nhận tiền mặt: chỉ MoMo / VNPay (sandbox). 'cash' chỉ còn ở dữ liệu cũ */
@@ -209,11 +195,8 @@ export type WorkerPublic = {
   experience_years: number;
   rating_avg: number;
   rating_count: number;
-  trust_score: number;
   total_jobs: number;
   verified: boolean;
-  has_certificate: boolean;
-  level: WorkerLevel;
   skills: string[];
   recent_reviews: { rating: number; comment: string | null; customer_name: string; created_at: string }[];
 };

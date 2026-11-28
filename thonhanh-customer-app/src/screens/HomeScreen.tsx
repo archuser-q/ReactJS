@@ -10,7 +10,7 @@ import { useApi } from '../hooks/useApi';
 import { useSocketEvent } from '../realtime/socket';
 import { ORDER_STATUS, WAITING_STATUSES, decorateService, fmtDate, money, serviceIcon } from '../utils/format';
 import { useNav } from '../navigation/NavigationContext';
-import { GRADIENT, GRADIENT_PROPS, colors, op } from '../theme';
+import { GRADIENT, GRADIENT_PROPS, colors } from '../theme';
 
 const PREVIEW_COUNT = 6;
 
@@ -18,7 +18,7 @@ export default function HomeScreen() {
   const { navigate } = useNav();
   const { user } = useAuth();
   const { width } = useWindowDimensions();
-  const itemW = (width - 40 - 24) / 3;
+  const itemW = Math.floor((width - 40 - 24) / 3);
   const [keyword, setKeyword] = useState('');
   const [showAll, setShowAll] = useState(false);
 
@@ -148,23 +148,6 @@ export default function HomeScreen() {
           )}
         </View>
 
-        {/* Ưu đãi */}
-        <View style={styles.promo}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.promoTag}>Ưu đãi hôm nay</Text>
-            <Text style={styles.promoTitle}>Giảm 50.000đ cho lần đặt đầu tiên</Text>
-            <Pressable
-              style={styles.promoBtn}
-              onPress={() => services.data?.[0] && navigate('book', { service: services.data[0] })}
-            >
-              <Text style={styles.promoBtnText}>Dùng ngay</Text>
-            </Pressable>
-          </View>
-          <View style={styles.promoIcon}>
-            <Icon name="creation" size={30} color={colors.primary} />
-          </View>
-        </View>
-
         {/* Đơn gần đây */}
         <View>
           <View style={styles.sectionRow}>
@@ -240,25 +223,7 @@ const styles = StyleSheet.create({
     borderColor: colors.gray100, backgroundColor: '#fff',
   },
   svcIcon: { width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  svcLabel: { fontSize: 12, fontWeight: '500', color: colors.body, textAlign: 'center', lineHeight: 15 },
-  promo: {
-    borderRadius: 16, backgroundColor: colors.dark, padding: 16, flexDirection: 'row',
-    alignItems: 'center', gap: 16,
-  },
-  promoTag: {
-    fontSize: 10, fontWeight: '600', letterSpacing: 0.8, textTransform: 'uppercase',
-    color: colors.primary, marginBottom: 4,
-  },
-  promoTitle: { color: '#fff', fontSize: 14, fontWeight: '700', lineHeight: 19 },
-  promoBtn: {
-    alignSelf: 'flex-start', marginTop: 8, backgroundColor: colors.primary,
-    paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8,
-  },
-  promoBtnText: { color: '#fff', fontSize: 12, fontWeight: '600' },
-  promoIcon: {
-    width: 64, height: 64, borderRadius: 12, backgroundColor: op(colors.primary, 0.2),
-    alignItems: 'center', justifyContent: 'center',
-  },
+  svcLabel: { fontSize: 12, fontWeight: '500', color: colors.body, textAlign: 'center', lineHeight: 15, minHeight: 30 },
   order: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
   orderBorder: { borderBottomWidth: 1, borderBottomColor: colors.gray50 },
   orderIcon: {

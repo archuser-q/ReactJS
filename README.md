@@ -18,7 +18,7 @@ Nền tảng kết nối khách hàng với **thợ điện**. Repo này chứa 
 
 ## Chạy cả hệ thống trên 1 máy
 
-1. **Backend** (repo `nodejs`): `npm install`, `npm run db:reset`, `npm run dev` (chi tiết trong README của backend). Kiểm tra http://localhost:3000/api/health ra `{"status":"ok"}`.
+1. **Backend** (repo `nodejs`): mở Docker Desktop, trong thư mục backend chạy `docker compose up -d --build` (chi tiết trong README của backend). Kiểm tra http://localhost:3000/api/health ra `{"status":"ok"}`.
 2. **Web quản trị**: trong `dashboard/`, `npm install` rồi `npm run dev` → http://localhost:5173 (đăng nhập `admin@thonhanh.vn`).
 3. **App thợ**: trong `thonhanh-worker-app/`, `npm install` rồi `npx expo start`, quét QR bằng Expo Go (đăng nhập `tho@thonhanh.vn`).
 4. **App khách**: trong `thonhanh-customer-app/`, `npm install` rồi `npx expo start --port 8083`, quét QR bằng Expo Go (đăng nhập `khach@thonhanh.vn`). Cổng 8083 để không trùng cổng 8081 của app thợ.
@@ -34,7 +34,7 @@ Mật khẩu mọi tài khoản demo: `12345678`. Điện thoại và máy tính
 5. **App thợ**: Thu nhập → Rút tiền → **Web quản trị**: Tài chính → Duyệt rút tiền → app thợ có thông báo.
 6. **Web quản trị**: Bản đồ giám sát (đơn + vị trí thợ), Đơn hàng (lịch sử lời mời của bộ ghép cặp), Thợ (duyệt hồ sơ theo từng ảnh: đăng ký 1 thợ mới trên app thợ để thử).
 
-Không có đủ người cầm máy: backend có thợ ảo (`npm run bots`) và khách giả lập (`npm run demo:customer -- order`), xem README của backend.
+Không có đủ người cầm máy: backend có thợ ảo (`docker compose exec api npm run bots`) và khách giả lập (`docker compose exec api npm run demo:customer -- order`), xem README của backend.
 
 ## Kiểm tra trước khi đẩy code
 
