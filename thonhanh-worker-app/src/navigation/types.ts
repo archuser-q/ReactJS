@@ -27,7 +27,7 @@ export type RootStackParamList = {
   Reviews: undefined;
   BankAccount: undefined;
   Withdraw: undefined;
-  WalletHistory: { tab?: 'tx' | 'wd' } | undefined;
+  WalletHistory: { tab?: 'all' | 'in' | 'out' } | undefined;
   EarningHistory: undefined;
   ChangePassword: undefined;
 };

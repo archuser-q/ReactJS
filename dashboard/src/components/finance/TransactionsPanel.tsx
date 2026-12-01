@@ -20,7 +20,7 @@ const signed = (v: number) => (
   </Typography.Text>
 )
 
-/** Biến động ví thợ: thu nhập, hoa hồng, nạp, rút, hoàn tiền (bảng worker_transactions, do app thợ ghi) */
+/** Biến động ví thợ: thu nhập đơn, rút tiền (bảng worker_transactions, do app thợ ghi) */
 export default function TransactionsPanel({ workerId, onOpenOrder }: Props) {
   const fetcher = useCallback((p: TxnParams) => listTransactions({ ...p, workerId }), [workerId])
   const initial: TxnParams = { page: 1, pageSize: 10 }
@@ -29,8 +29,6 @@ export default function TransactionsPanel({ workerId, onOpenOrder }: Props) {
   const sum = (t: TxnType) => data?.summary.find((s) => s.type === t)
   const cards: { type: TxnType; title: string }[] = [
     { type: 'earning', title: 'Thu nhập đơn online' },
-    { type: 'commission', title: 'Hoa hồng đơn tiền mặt' },
-    { type: 'topup', title: 'Nạp ví' },
     { type: 'withdraw', title: 'Rút tiền' },
   ]
 
@@ -80,7 +78,7 @@ export default function TransactionsPanel({ workerId, onOpenOrder }: Props) {
     <Flex vertical gap={16}>
       <Row gutter={[12, 12]}>
         {cards.map((c) => (
-          <Col key={c.type} xs={12} lg={workerId ? 12 : 6}>
+          <Col key={c.type} xs={12}>
             <Card size="small">
               <Statistic
                 title={c.title}

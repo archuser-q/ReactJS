@@ -77,14 +77,10 @@ export function useRealtime(token: string | null) {
         void qc.invalidateQueries({ queryKey: qk.earningItems });
         // Khách vừa trả tiền 1 đơn (không phải thông báo rút tiền): hiện thông báo nổi ở bất kỳ màn nào
         const orderId = Number(n.data?.order_id);
+        // (Thông báo rút tiền thì không hiện thêm: màn Rút tiền đã hiện hộp "Rút tiền thành công")
         if (orderId) {
           void qc.invalidateQueries({ queryKey: qk.job(orderId) });
           ui.toast(n.body || n.title || 'Khách đã thanh toán', 'success');
-        } else if (n.data?.withdrawal_id) {
-          // Lệnh rút tiền được admin duyệt / từ chối trên web quản trị
-          void qc.invalidateQueries({ queryKey: qk.withdrawals });
-          const ok = !/từ chối/i.test(n.title ?? '');
-          ui.toast([n.title, n.body].filter(Boolean).join(': ') || 'Cập nhật lệnh rút tiền', ok ? 'success' : 'error');
         }
       }
     });

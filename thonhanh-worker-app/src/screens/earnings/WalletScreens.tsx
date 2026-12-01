@@ -3,8 +3,8 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../../components/Text';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, errMsg, qk, type Paginated, type WalletTx, type Withdrawal } from '../../api';
-import { Banner, Card, Tag } from '../../components/Bits';
+import { api, errMsg, qk, type Paginated, type WalletTx, type WalletTxKind } from '../../api';
+import { Banner, Card } from '../../components/Bits';
 import { Button } from '../../components/Button';
 import { Chip, Segmented, TextField } from '../../components/Form';
 import { Icon, type IconName } from '../../components/Icon';
@@ -18,8 +18,19 @@ import { useRefetchOnFocus } from '../../hooks/useRefetchOnFocus';
 
 const TX: Record<WalletTx['type'], { label: string; icon: IconName }> = {
   earning: { label: 'Thu nhập đơn', icon: 'cash-plus' },
-  withdraw: { label: 'Rút tiền', icon: 'bank-transfer-out' },
-  refund: { label: 'Hoàn tiền rút', icon: 'cash-refund' },
+  withdraw: { label: 'Rút tiền về ngân hàng', icon: 'bank-transfer-out' },
+};
+
+//3 tab của màn Lịch sử ví (giống app ngân hàng). Tiền vào = thu nhập các đơn khách đã trả; Tiền rút = các lần rút về ngân hàng
+const TABS: { value: WalletTxKind; label: string }[] = [
+  { value: 'all', label: 'Toàn bộ' },
+  { value: 'in', label: 'Tiền vào' },
+  { value: 'out', label: 'Tiền rút' },
+];
+const EMPTY: Record<WalletTxKind, string> = {
+  all: 'Chưa có giao dịch nào',
+  in: 'Chưa có khoản tiền vào nào',
+  out: 'Chưa rút tiền lần nào',
 };
 
 function nextPage<T>(last: Paginated<T>) {
@@ -29,41 +40,26 @@ function nextPage<T>(last: Paginated<T>) {
 // ---------------------------------------------------------------------------
 
 export function WalletHistoryScreen({ route }: ScreenProps<'WalletHistory'>) {
-  // Mở thẳng tab "Yêu cầu rút tiền" khi đi từ dòng "đang chờ duyệt rút" hoặc từ thông báo rút tiền
-  const [tab, setTab] = useState<'tx' | 'wd'>(route.params?.tab ?? 'tx');
+  // Mở thẳng tab "Tiền rút" khi bấm vào thông báo rút tiền
+  const [tab, setTab] = useState<WalletTxKind>(route.params?.tab ?? 'all');
   useEffect(() => {
     if (route.params?.tab) setTab(route.params.tab);
   }, [route.params?.tab]);
-  const tx = useInfiniteQuery({
-    queryKey: qk.walletTx,
-    queryFn: ({ pageParam }) => api.walletTransactions(pageParam),
+  //mỗi tab 1 danh sách riêng (GET /api/worker/wallet/transactions?kind=...), cuộn xuống cuối thì tải thêm trang
+  const q = useInfiniteQuery({
+    queryKey: [...qk.walletTx, tab],
+    queryFn: ({ pageParam }) => api.walletTransactions(tab, pageParam),
     initialPageParam: 1,
     getNextPageParam: nextPage<WalletTx>,
   });
-  const wd = useInfiniteQuery({
-    queryKey: qk.withdrawals,
-    queryFn: ({ pageParam }) => api.withdrawals(pageParam),
-    initialPageParam: 1,
-    getNextPageParam: nextPage<Withdrawal>,
-    enabled: tab === 'wd',
-  });
-  const q = tab === 'tx' ? tx : wd;
   useRefetchOnFocus(() => q.refetch());
-  const items: (WalletTx | Withdrawal)[] =
-    tab === 'tx' ? (tx.data?.pages.flatMap((p) => p.items) ?? []) : (wd.data?.pages.flatMap((p) => p.items) ?? []);
+  const items = q.data?.pages.flatMap((p) => p.items) ?? [];
 
   return (
     <Screen>
       <Header title="Lịch sử ví" />
       <View style={{ padding: 16, paddingBottom: 0 }}>
-        <Segmented
-          value={tab}
-          onChange={setTab}
-          options={[
-            { value: 'tx', label: 'Giao dịch ví' },
-            { value: 'wd', label: 'Yêu cầu rút tiền' },
-          ]}
-        />
+        <Segmented value={tab} onChange={setTab} options={TABS} />
       </View>
       <FlatList
         data={items}
@@ -71,17 +67,19 @@ export function WalletHistoryScreen({ route }: ScreenProps<'WalletHistory'>) {
         contentContainerStyle={{ padding: 16, gap: 8, flexGrow: 1 }}
         refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => void q.refetch()} tintColor={colors.primary} />}
         onEndReached={() => q.hasNextPage && !q.isFetchingNextPage && void q.fetchNextPage()}
-        renderItem={({ item }) => (tab === 'tx' ? <TxRow t={item as WalletTx} /> : <WithdrawalRow w={item as Withdrawal} />)}
+        renderItem={({ item }) => <TxRow t={item} />}
         ListFooterComponent={q.isFetchingNextPage ? <ActivityIndicator color={colors.primary} /> : undefined}
-        ListEmptyComponent={<StateView loading={q.isLoading} error={q.error ? errMsg(q.error) : undefined} empty="Chưa có giao dịch nào" icon="wallet-outline" />}
+        ListEmptyComponent={<StateView loading={q.isLoading} error={q.error ? errMsg(q.error) : undefined} empty={EMPTY[tab]} icon="wallet-outline" />}
       />
     </Screen>
   );
 }
 
+//1 ô biến động ví: [icon] · tên + chi tiết (mã đơn / ngân hàng + mã giao dịch) · bên phải: số tiền +/- ở trên, thời gian ở góc dưới
 function TxRow({ t }: { t: WalletTx }) {
   const plus = t.amount >= 0;
   const meta = TX[t.type] ?? TX.earning;
+  const detail = t.note ?? (t.order_id ? orderCode(t.order_id) : '');
   return (
     <View style={styles.row}>
       <View style={[styles.rowIcon, { backgroundColor: op(plus ? colors.success : colors.danger, 0.1) }]}>
@@ -89,37 +87,19 @@ function TxRow({ t }: { t: WalletTx }) {
       </View>
       <View style={{ flex: 1 }}>
         <Text style={styles.rowTitle}>{meta.label}</Text>
-        <Text style={styles.rowSub} numberOfLines={2}>
-          {t.note ?? (t.order_id ? orderCode(t.order_id) : '')}
+        {detail ? (
+          <Text style={styles.rowSub} numberOfLines={2}>
+            {detail}
+          </Text>
+        ) : null}
+        {t.transaction_code ? <Text style={styles.rowSub}>Mã GD: {t.transaction_code}</Text> : null}
+      </View>
+      <View style={styles.rowRight}>
+        <Text style={[styles.rowMoney, { color: plus ? colors.success : colors.danger }]}>
+          {plus ? '+' : '-'}
+          {formatVnd(t.amount)}đ
         </Text>
         <Text style={styles.rowTime}>{fmtDateTime(t.created_at)}</Text>
-      </View>
-      <Text style={[styles.rowMoney, { color: plus ? colors.success : colors.danger }]}>
-        {plus ? '+' : '-'}
-        {formatVnd(t.amount)}đ
-      </Text>
-    </View>
-  );
-}
-
-function WithdrawalRow({ w }: { w: Withdrawal }) {
-  const st = { pending: ['Chờ duyệt', colors.warning], completed: ['Thành công', colors.success], rejected: ['Bị từ chối', colors.danger] }[w.status] as [string, string];
-  return (
-    <View style={styles.row}>
-      <View style={[styles.rowIcon, { backgroundColor: colors.primaryLight }]}>
-        <Icon name="bank-outline" size={18} color={colors.primary} />
-      </View>
-      <View style={{ flex: 1 }}>
-        <Text style={styles.rowTitle}>
-          {w.bank_name} ****{w.account_number.slice(-4)}
-        </Text>
-        <Text style={styles.rowTime}>{fmtDateTime(w.created_at)}</Text>
-        {w.transaction_code ? <Text style={styles.rowSub}>Mã GD: {w.transaction_code}</Text> : null}
-        {w.note ? <Text style={styles.rowSub}>{w.note}</Text> : null}
-      </View>
-      <View style={{ alignItems: 'flex-end', gap: 4 }}>
-        <Text style={styles.rowMoney}>{money(w.amount)}</Text>
-        <Tag label={st[0]} color={st[1]} />
       </View>
     </View>
   );
@@ -195,17 +175,12 @@ export function WithdrawScreen({ navigation }: ScreenProps<'Withdraw'>) {
     if (!ok) return;
     setBusy(true);
     try {
-      const res = await api.withdraw(value);
+      const res = await api.withdraw(value); //rút tiền: máy chủ kiểm tra rồi trừ ví, thành công ngay (giả lập chuyển khoản)
       void qc.invalidateQueries({ queryKey: qk.wallet });
       void qc.invalidateQueries({ queryKey: qk.walletTx });
-      void qc.invalidateQueries({ queryKey: qk.withdrawals });
-      const done = res.status === 'completed';
       await ui.alert(
-        done ? 'Rút tiền thành công' : 'Đã gửi yêu cầu rút tiền',
-        res.transaction_code
-          ? `Mã giao dịch: ${res.transaction_code}`
-          : // Tiền được tạm trừ ngay để không rút vượt số dư; bị từ chối thì hoàn lại (backend: finance.service createWithdrawal / processWithdrawal)
-            `Đã trừ ${money(value)} khỏi ví, chờ quản trị viên duyệt. Bị từ chối thì tiền hoàn lại ví.`,
+        'Rút tiền thành công',
+        `Đã chuyển ${money(res.amount)} về ${res.bank_name} ****${res.account_number.slice(-4)}.\nMã giao dịch: ${res.transaction_code}`,
         'success',
       );
       navigation.goBack();
@@ -227,11 +202,6 @@ export function WithdrawScreen({ navigation }: ScreenProps<'Withdraw'>) {
         <Card style={{ backgroundColor: colors.dark, borderColor: colors.dark }}>
           <Text style={{ color: 'rgba(255,255,255,0.6)', fontSize: 13 }}>Số dư có thể rút</Text>
           <Text style={{ color: '#fff', fontSize: 26, fontWeight: '900', fontVariant: ['tabular-nums'], marginTop: 4 }}>{money(d.available_for_withdrawal)}</Text>
-          {d.pending_withdrawal > 0 ? (
-            <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 12, marginTop: 4 }}>
-              Đã trừ {money(d.pending_withdrawal)} đang chờ quản trị viên duyệt rút
-            </Text>
-          ) : null}
         </Card>
         <TextField
           label="Số tiền muốn rút"
@@ -336,6 +306,7 @@ const styles = StyleSheet.create({
   rowTitle: { fontSize: 14, fontWeight: '700', color: colors.text },
   rowSub: { fontSize: 12, color: colors.muted, marginTop: 2 },
   rowTime: { fontSize: 11, color: colors.faint, marginTop: 2 },
+  rowRight: { alignSelf: 'stretch', alignItems: 'flex-end', justifyContent: 'space-between', gap: 6 },
   rowMoney: { fontSize: 14, fontWeight: '800', fontVariant: ['tabular-nums'], color: colors.text },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   bank: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.white, padding: 14, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line },

@@ -2,7 +2,7 @@ import { Button, Card, Descriptions, Space, Tag, Typography } from 'antd'
 import { CloseOutlined, FileSearchOutlined, UserOutlined } from '@ant-design/icons'
 import type { MapOrder, MapWorker } from '../../api/monitor'
 import { ORDER_STATUS, formatDateTime, formatMoney } from '../../constants/order'
-import { WORKER_STATE, ago, workerStateOf } from '../../constants/monitor'
+import { MATCH_RADIUS_KM, WORKER_STATE, ago, workerStateOf } from '../../constants/monitor'
 
 type Props = {
   order?: MapOrder
@@ -49,10 +49,8 @@ export default function SelectionCard({ order, worker, onClose, onOpenOrder, onO
           {order.status === 'matching' && (
             <Descriptions.Item label="Ghép cặp">
               <Space size={4} wrap>
-                <Tag>Đợt {order.dispatch_rounds ?? 0}</Tag>
                 <Tag>{order.dispatch_offers ?? 0} lời mời đã gửi</Tag>
                 <Tag color={order.live_offers ? 'processing' : 'default'}>{order.live_offers} đang chờ thợ</Tag>
-                {order.dispatch_candidates !== null && <Tag>{order.dispatch_candidates} thợ phù hợp</Tag>}
               </Space>
             </Descriptions.Item>
           )}
@@ -84,7 +82,7 @@ export default function SelectionCard({ order, worker, onClose, onOpenOrder, onO
         <Descriptions.Item label="SĐT">{w.phone ?? '—'}</Descriptions.Item>
         <Descriptions.Item label="Đơn đang làm">{w.current_order_code ?? '—'}</Descriptions.Item>
         <Descriptions.Item label="Vị trí cập nhật">{ago(w.location_updated_at)}</Descriptions.Item>
-        <Descriptions.Item label="Bán kính nhận việc">{w.service_radius_km} km</Descriptions.Item>
+        <Descriptions.Item label="Bán kính ghép đơn">{MATCH_RADIUS_KM} km</Descriptions.Item>
         <Descriptions.Item label="Đánh giá">{w.rating_count ? `${w.rating_avg.toFixed(1)} ★ (${w.rating_count})` : 'Chưa có'}</Descriptions.Item>
         <Descriptions.Item label="Nhóm dịch vụ">
           {w.skills.length ? w.skills.map((s) => <Tag key={s}>{s}</Tag>) : '—'}

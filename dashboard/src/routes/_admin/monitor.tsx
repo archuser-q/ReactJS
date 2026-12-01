@@ -9,7 +9,7 @@ import LeafletMap from '../../components/map/LeafletMap'
 import SelectionCard from '../../components/monitor/SelectionCard'
 import OrderDetailDrawer from '../../components/orders/OrderDetailDrawer'
 import WorkerDetailDrawer from '../../components/workers/WorkerDetailDrawer'
-import { ORDER_GROUP, WORKER_STATE, ago, groupOf, workerStateOf } from '../../constants/monitor'
+import { MATCH_RADIUS_KM, ORDER_GROUP, WORKER_STATE, ago, groupOf, workerStateOf } from '../../constants/monitor'
 import type { OrderGroup, WorkerState } from '../../constants/monitor'
 import { ORDER_STATUS } from '../../constants/order'
 
@@ -110,7 +110,7 @@ function MonitorPage() {
       const st = workerStateOf(w)
       const sel = isSel('worker', w.id)
       if (sel) {
-        L.circle([w.lat, w.lng], { radius: w.service_radius_km * 1000, color: WORKER_STATE[st].color, weight: 1, fillOpacity: 0.05 }).addTo(layer)
+        L.circle([w.lat, w.lng], { radius: MATCH_RADIUS_KM * 1000, color: WORKER_STATE[st].color, weight: 1, fillOpacity: 0.05 }).addTo(layer)
       }
       L.circleMarker([w.lat, w.lng], {
         radius: sel ? 9 : 6,

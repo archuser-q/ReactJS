@@ -25,7 +25,6 @@ export type WorkerRow = {
   total_jobs: number
   rating_avg: number
   rating_count: number
-  trust_score: number
   skills: string[]
 }
 
@@ -46,20 +45,17 @@ export type WorkerDetail = {
     verified_at: string | null
     verified_by_name: string | null
     location_updated_at: string | null
-    service_radius_km: number
-    is_flagged: boolean
+    /** Tỉ lệ nhận đơn 30 ngày (cùng công thức tiêu chí "Nhận đơn" của ghép cặp) */
     acceptance_rate: number
-    cancel_rate: number
     wallet_balance: number
   }
-  skills: { id: number; name: string; years: number }[]
+  /** Nhóm dịch vụ thợ nhận làm (số năm kinh nghiệm là 1 con số chung: worker.experience_years) */
+  skills: { id: number; name: string }[]
   documents: WorkerDocument[]
   stats: {
     completed_orders: number
     cancelled_orders: number
     total_revenue: number
-    /** Báo cáo sự cố do thợ gửi từ app thợ */
-    reports: number
   }
   recentReviews: { id: string; rating: number; comment: string | null; created_at: string; customer_name: string }[]
   bankAccount: { bank_name: string; account_number: string; account_holder: string; updated_at: string } | null

@@ -2,7 +2,7 @@ import { api } from './client'
 import type { Paginated } from './users'
 
 /** Loại biến động ví thợ (worker_transactions.type) */
-export type TxnType = 'earning' | 'commission' | 'topup' | 'withdraw' | 'refund' | 'adjustment'
+export type TxnType = 'earning' | 'withdraw'
 
 export type WalletTxn = {
   id: string

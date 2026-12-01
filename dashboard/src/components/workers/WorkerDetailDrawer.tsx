@@ -132,7 +132,6 @@ export default function WorkerDetailDrawer({ workerId, onClose, onChanged }: Pro
                 <Tag color={w.is_busy ? 'orange' : w.is_online ? 'green' : 'default'}>
                   {w.is_busy ? 'Đang làm đơn' : w.is_online ? 'Đang nhận đơn' : 'Ngoại tuyến'}
                 </Tag>
-                {w.is_flagged && <Tag color="red">Bị gắn cờ bất thường</Tag>}
               </Space>
             </Flex>
           </Flex>
@@ -164,7 +163,7 @@ export default function WorkerDetailDrawer({ workerId, onClose, onChanged }: Pro
                 <Row gutter={[12, 12]}>
                   <Col span={12} md={6}>
                     <Card size="small">
-                      <Statistic title="Điểm tin cậy" value={w.trust_score} precision={2} />
+                      <Statistic title="Đơn đã huỷ" value={data.stats.cancelled_orders} />
                     </Card>
                   </Col>
                   <Col span={12} md={6}>
@@ -202,11 +201,9 @@ export default function WorkerDetailDrawer({ workerId, onClose, onChanged }: Pro
                   </Descriptions.Item>
                   <Descriptions.Item label="Kinh nghiệm">{w.experience_years} năm</Descriptions.Item>
                   <Descriptions.Item label="Nhóm dịch vụ">
-                    {data.skills.length ? data.skills.map((s) => <Tag key={s.id}>{s.name} · {s.years} năm</Tag>) : '—'}
+                    {data.skills.length ? data.skills.map((s) => <Tag key={s.id}>{s.name}</Tag>) : '—'}
                   </Descriptions.Item>
-                  <Descriptions.Item label="Bán kính nhận việc">{w.service_radius_km} km</Descriptions.Item>
                   <Descriptions.Item label="Vị trí cập nhật">{formatDateTime(w.location_updated_at)}</Descriptions.Item>
-                  <Descriptions.Item label="Tỉ lệ hủy">{percent(w.cancel_rate)}</Descriptions.Item>
                   <Descriptions.Item label="Số dư ví">
                     <Typography.Text type={w.wallet_balance < 0 ? 'danger' : undefined}>{formatMoney(w.wallet_balance)}</Typography.Text>
                   </Descriptions.Item>

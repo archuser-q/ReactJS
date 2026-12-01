@@ -31,7 +31,7 @@ Mật khẩu mọi tài khoản demo: `12345678`. Điện thoại và máy tính
 2. **App khách**: đăng nhập `khach@thonhanh.vn`, chọn dịch vụ, đặt đơn → app thợ hiện lời mời toàn màn hình (khoảng cách, tiền thực nhận, đếm ngược) → thợ bấm **Nhận đơn**.
 3. Thợ vuốt *Bắt đầu di chuyển* → *Đã đến nơi* → (tuỳ chọn) *Báo giá phát sinh*, khách duyệt → tick 4 mục an toàn điện → vuốt *Bắt đầu sửa* → chụp ảnh sau → vuốt *Hoàn thành*.
 4. **App khách** trả tiền (MoMo / VNPay sandbox) → tab Thu nhập của app thợ có thêm tiền → khách đánh giá.
-5. **App thợ**: Thu nhập → Rút tiền → **Web quản trị**: Tài chính → Duyệt rút tiền → app thợ có thông báo.
+5. **App thợ**: Thu nhập → Rút tiền → hiện ngay "Rút tiền thành công" (giả lập chuyển khoản) → Lịch sử ví, tab **Tiền rút** → **Web quản trị**: Tài chính → Lịch sử rút tiền.
 6. **Web quản trị**: Bản đồ giám sát (đơn + vị trí thợ), Đơn hàng (lịch sử lời mời của bộ ghép cặp), Thợ (duyệt hồ sơ theo từng ảnh: đăng ký 1 thợ mới trên app thợ để thử).
 
 Không có đủ người cầm máy: backend có thợ ảo (`docker compose exec api npm run bots`) và khách giả lập (`docker compose exec api npm run demo:customer -- order`), xem README của backend.

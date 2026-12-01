@@ -14,6 +14,9 @@ export const groupOf = (s: OrderStatus): OrderGroup =>
   (Object.keys(ORDER_GROUP) as OrderGroup[]).find((g) => ORDER_GROUP[g].statuses.includes(s)) ?? 'matching'
 
 /** Màu thợ trên bản đồ */
+/** Bán kính tìm thợ khi ghép đơn, khớp RADIUS_KM của backend (src/algorithms/scoring.js) */
+export const MATCH_RADIUS_KM = 10
+
 export const WORKER_STATE = {
   online: { label: 'Sẵn sàng', color: '#389e0d' },
   busy: { label: 'Đang làm đơn', color: '#fa8c16' },

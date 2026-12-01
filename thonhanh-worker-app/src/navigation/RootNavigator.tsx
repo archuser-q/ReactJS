@@ -168,6 +168,7 @@ export default function RootNavigator() {
       {/* Đã đăng nhập: 1 bộ màn hình duy nhất cho mọi trạng thái duyệt. Chưa duyệt vẫn dùng app, chỉ không bật nhận đơn được. */}
       <Stack.Navigator
         key={status === 'authed' ? `authed-${user?.id}` : 'guest'}
+        // Dòng dưới là chọn màn đầu tiên: chưa đăng nhập -> màn Login; chưa gửi hồ sơ (và chưa bấm bỏ qua) -> màn Onboarding; còn lại -> Main (Trang chủ)
         initialRouteName={status === 'guest' ? 'Login' : startOnboarding ? 'Onboarding' : 'Main'}
         screenOptions={{ headerShown: false, animation: 'slide_from_right' }}
       >

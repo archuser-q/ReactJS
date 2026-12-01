@@ -21,7 +21,6 @@ const TYPE: Record<string, { icon: IconName; color: string }> = {
   review: { icon: 'star-outline', color: colors.amber },
   chat: { icon: 'message-text-outline', color: colors.violet },
   verification: { icon: 'shield-account-outline', color: colors.success },
-  complaint: { icon: 'alert-circle-outline', color: colors.danger },
 };
 
 /** Biểu tượng theo loại + chi tiết (huỷ đơn, rút tiền) */
@@ -58,7 +57,7 @@ export default function NotificationsScreen() {
     const orderId = n.data?.order_id;
     if (t === 'verification') return navigation.navigate(approved ? 'Documents' : 'Onboarding');
     if (!approved) return;
-    if (n.data?.withdrawal_id) return navigation.navigate('WalletHistory', { tab: 'wd' });
+    if (n.data?.withdrawal_id) return navigation.navigate('WalletHistory', { tab: 'out' });
     if (t === 'offer') return navigation.navigate('Main', { screen: 'Home' });
     if (orderId) {
       try {

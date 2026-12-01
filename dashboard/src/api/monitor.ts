@@ -17,9 +17,8 @@ export type MapOrder = {
   customer_name: string
   worker_id: string | null
   worker_name: string | null
-  dispatch_rounds: number | null
-  dispatch_offers: number | null
-  dispatch_candidates: number | null
+  /** Số lời mời đã gửi cho đơn (bảng order_offers) */
+  dispatch_offers: number
   live_offers: number
 }
 
@@ -33,7 +32,6 @@ export type MapWorker = {
   lat: number
   lng: number
   location_updated_at: string | null
-  service_radius_km: number
   rating_avg: number
   rating_count: number
   /** Vị trí còn đủ mới để được ghép đơn (LOCATION_MAX_AGE_MINUTES của backend) */

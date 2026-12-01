@@ -25,7 +25,7 @@ export function AuthProvider({ children }: { children: ReactNode }) { //App.tsx 
   // Realtime (Socket.IO) chỉ bật khi đã đăng nhập
   useRealtime(status === 'authed' ? sessionToken : null); //đã đăng nhập thì mở đường nhận tin ngay lập tức từ máy chủ (lời mời mới, đơn thay đổi, tin nhắn, thông báo)
 
-  // ===== PHẦN 1: XOÁ PHIÊN ĐĂNG NHẬP (dùng khi đăng xuất hoặc token hết hạn) =====
+  // ===== PHẦN 1: XOÁ PHIÊN ĐĂNG NHẬP/TOKEN (dùng khi đăng xuất hoặc token hết hạn) =====
   const clearSession = useCallback(async () => {
     setToken(null); //bỏ token ra khỏi bộ gửi yêu cầu lên máy chủ
     setSessionToken(null);
@@ -35,7 +35,7 @@ export function AuthProvider({ children }: { children: ReactNode }) { //App.tsx 
     qc.clear(); //xoá dữ liệu tạm của tài khoản cũ
   }, [qc]);
 
-  // ===== PHẦN 2: LÚC MỞ APP (Phần A trong luồng) =====
+  // ===== PHẦN 2: AuthContext dùng lúc mở app (Phần 2) để xem có token chưa =====
   // Mở app: đọc token đã lưu, kiểm tra token còn hạn
   useEffect(() => { //đoạn này chạy 1 lần lúc mở app
     setOnUnauthorized(() => void clearSession()); //dặn trước: sau này lần gọi máy chủ nào bị báo "token không hợp lệ" (lỗi 401) thì tự đăng xuất

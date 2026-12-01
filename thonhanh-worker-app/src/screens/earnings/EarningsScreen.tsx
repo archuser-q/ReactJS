@@ -49,14 +49,6 @@ export default function EarningsScreen() {
             <Text style={styles.walletLabel}>Số dư ví</Text>
           </View>
           <Text style={styles.balance}>{w ? money(w.balance) : '...'}</Text>
-          {/* Lệnh rút đang chờ duyệt đã được tạm trừ khỏi số dư: ghi rõ để thợ không tưởng mất tiền */}
-          {w && w.pending_withdrawal > 0 ? (
-            <Pressable onPress={() => navigation.navigate('WalletHistory', { tab: 'wd' })} style={styles.pending} hitSlop={6}>
-              <Icon name="clock-outline" size={14} color={colors.volt} />
-              <Text style={styles.pendingText}>Đã trừ {money(w.pending_withdrawal)} đang chờ duyệt rút</Text>
-              <Icon name="chevron-right" size={14} color="rgba(255,255,255,0.8)" />
-            </Pressable>
-          ) : null}
           <View style={styles.walletBtns}>
             <Pressable onPress={() => navigation.navigate('Withdraw')} style={styles.walletBtn}>
               <Icon name="bank-transfer-out" size={16} color="#fff" />
@@ -157,8 +149,6 @@ const styles = StyleSheet.create({
   wallet: { borderRadius: radius.xl, padding: 18 },
   walletLabel: { color: 'rgba(255,255,255,0.8)', fontSize: 13, fontWeight: '600' },
   balance: { color: '#fff', fontSize: 30, fontWeight: '900', fontVariant: ['tabular-nums'], marginTop: 4 },
-  pending: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', marginTop: 8, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.14)' },
-  pendingText: { color: '#fff', fontSize: 12, fontWeight: '700', flexShrink: 1 },
   walletBtns: { flexDirection: 'row', gap: 8, marginTop: 14 },
   walletBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, backgroundColor: 'rgba(255,255,255,0.18)', borderRadius: 12, paddingVertical: 9 },
   walletBtnText: { color: '#fff', fontSize: 12, fontWeight: '700' },

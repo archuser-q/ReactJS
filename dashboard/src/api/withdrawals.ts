@@ -1,8 +1,7 @@
 import { api } from './client'
 import type { Paginated } from './users'
 
-export type WithdrawalStatus = 'pending' | 'completed' | 'rejected'
-
+/** 1 lần rút tiền của thợ: thành công ngay trên app thợ (giả lập chuyển khoản), web admin chỉ xem lịch sử */
 export type Withdrawal = {
   id: number
   worker_id: number
@@ -12,28 +11,16 @@ export type Withdrawal = {
   bank_name: string
   account_number: string
   account_holder: string
-  status: WithdrawalStatus
-  transaction_code: string | null
-  note: string | null
+  status: 'completed'
+  transaction_code: string
   created_at: string
-  processed_at: string | null
+  processed_at: string
 }
 
-export type WithdrawalListParams = { status?: WithdrawalStatus; page: number; pageSize: number }
+export type WithdrawalListParams = { page: number; pageSize: number }
 
-// API của thành viên B (src/routes/admin/dispatch.routes.js)
+// API của thành viên B (src/routes/admin/withdrawal.routes.js)
 export const listWithdrawals = async (params: WithdrawalListParams) => {
   const { data } = await api.get<Paginated<Withdrawal>>('/admin/withdrawals', { params })
-  return data
-}
-
-export const approveWithdrawal = async (id: number, note?: string) => {
-  const { data } = await api.post<Withdrawal>(`/admin/withdrawals/${id}/approve`, { note })
-  return data
-}
-
-/** Từ chối: tiền được hoàn lại vào ví thợ */
-export const rejectWithdrawal = async (id: number, note: string) => {
-  const { data } = await api.post<Withdrawal>(`/admin/withdrawals/${id}/reject`, { note })
   return data
 }

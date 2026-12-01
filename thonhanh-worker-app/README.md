@@ -54,7 +54,7 @@ Các lệnh `demo:customer` chạy trong thư mục backend (đóng vai khách, 
    khách đồng ý: `docker compose exec api npm run demo:customer -- quote <mã đơn>`.
 5. Tick đủ 4 mục **an toàn điện** → vuốt *Bắt đầu sửa* → chụp ảnh sau → vuốt *Hoàn thành*. Khách trả và đánh giá: `docker compose exec api npm run demo:customer -- pay <mã đơn>`,
    `docker compose exec api npm run demo:customer -- review <mã đơn> --stars 5`.
-6. Tab **Thu nhập**: ví cộng 85 % tiền đơn; *Rút tiền* → web quản trị duyệt (Tài chính → Duyệt rút tiền).
+6. Tab **Thu nhập**: ví cộng 85 % tiền đơn; *Rút tiền* → thành công ngay (giả lập chuyển khoản); *Lịch sử ví* có 3 tab Toàn bộ / Tiền vào / Tiền rút.
 7. Nhiều đơn cùng lúc: `docker compose exec api npm run bots` (thợ ảo) rồi `docker compose exec api npm run demo:customer -- rush --count 12`;
    `docker compose exec api npm run demo:customer -- show <mã đơn>` xem lời mời gửi cho ai, đứng thứ mấy, điểm bao nhiêu.
 

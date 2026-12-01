@@ -32,10 +32,6 @@ export const getOverview = async () => {
 /** Việc admin cần xử lý (chuông trên header + ô cảnh báo ở trang tổng quan) */
 export type PendingCounts = {
   workers_to_review: number
-  withdrawals_pending: number
-  withdrawals_pending_amount: number
-  complaints_open: number
-  reports_open: number
   orders_matching: number
   orders_waiting_long: number
 }

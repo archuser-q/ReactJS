@@ -33,7 +33,7 @@ function FinancePage() {
           activeKey={tab}
           onChange={(k) => navigate({ search: { tab: k as FinanceTab } })}
           items={[
-            { key: 'withdrawals', label: 'Duyệt rút tiền', children: <WithdrawalsPanel /> },
+            { key: 'withdrawals', label: 'Lịch sử rút tiền', children: <WithdrawalsPanel /> },
             { key: 'transactions', label: 'Giao dịch ví thợ', children: <TransactionsPanel onOpenOrder={setOrderId} /> },
             { key: 'payments', label: 'Thanh toán của khách', children: <PaymentsPanel onOpenOrder={setOrderId} /> },
           ]}

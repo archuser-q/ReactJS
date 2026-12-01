@@ -1,6 +1,6 @@
 import { Card, Table, Typography } from 'antd'
 import type { Report } from '../../api/reports'
-import { MATCHING_MODE, formatMoney } from '../../constants/order'
+import { formatMoney } from '../../constants/order'
 
 const percent = (part: number, total: number) => (total ? `${Math.round((part / total) * 100)}%` : '—')
 
@@ -19,7 +19,6 @@ export function TopWorkersTable({ workers }: { workers: Report['topWorkers'] }) 
           { title: 'Số việc', dataIndex: 'jobs', align: 'right' },
           { title: 'Doanh thu', dataIndex: 'revenue', align: 'right', render: formatMoney },
           { title: 'Sao TB', dataIndex: 'avg_rating', align: 'right', render: (v: number | null) => (v == null ? '—' : v.toFixed(1)) },
-          { title: 'Điểm tin cậy', dataIndex: 'trust_score', align: 'right', render: (v: number) => v.toFixed(2) },
         ]}
       />
     </Card>
@@ -48,16 +47,15 @@ export function CancelReasonsTable({ reasons }: { reasons: Report['cancelReasons
 
 export function MatchingTable({ matching }: { matching: Report['matching'] }) {
   return (
-    <Card size="small" title="So sánh chế độ ghép cặp">
+    <Card size="small" title="Hiệu quả ghép cặp">
       <Table
-        rowKey="mode"
+        rowKey={() => 'matching'}
         size="small"
         pagination={false}
-        dataSource={matching}
+        dataSource={matching.total_orders ? [matching] : []}
         scroll={{ x: 'max-content' }}
         locale={{ emptyText: 'Không có dữ liệu' }}
         columns={[
-          { title: 'Chế độ', dataIndex: 'mode', render: (m: 'instant' | 'batch') => MATCHING_MODE[m] },
           { title: 'Số đơn', dataIndex: 'total_orders', align: 'right' },
           { title: 'Hoàn thành', key: 'done', align: 'right', render: (_, m) => percent(m.completed_orders, m.total_orders) },
           { title: 'Hủy khi chưa có thợ', key: 'unmatched', align: 'right', render: (_, m) => percent(m.unmatched_cancelled, m.total_orders) },

@@ -31,15 +31,14 @@ export type Report = {
     jobs: number
     revenue: number
     avg_rating: number | null
-    trust_score: number
   }[]
+  /** Hiệu quả ghép cặp trong kỳ (phần của thành viên B): số đơn, hoàn thành, huỷ khi chưa có thợ, thời gian chờ thợ nhận */
   matching: {
-    mode: 'instant' | 'batch'
     total_orders: number
     completed_orders: number
     unmatched_cancelled: number
     avg_wait_minutes: number | null
-  }[]
+  }
 }
 
 export const getReport = async (params: ReportParams) => {

@@ -265,7 +265,10 @@ export type EarningItem = {
 };
 
 /** Loại biến động ví: thu nhập đơn · rút tiền · hoàn tiền lệnh rút bị từ chối */
-export type WalletTxType = 'earning' | 'withdraw' | 'refund';
+export type WalletTxType = 'earning' | 'withdraw';
+
+/** 3 tab của màn Lịch sử ví: Toàn bộ / Tiền vào / Tiền rút */
+export type WalletTxKind = 'all' | 'in' | 'out';
 
 export type WalletTx = {
   id: number;
@@ -275,6 +278,8 @@ export type WalletTx = {
   note: string | null;
   order_id: number | null;
   withdrawal_id: number | null;
+  /** Mã giao dịch của lần rút tiền (chỉ dòng rút tiền có) */
+  transaction_code: string | null;
   created_at: string;
 };
 
@@ -282,22 +287,20 @@ export type Wallet = {
   balance: number;
   available_for_withdrawal: number;
   min_withdrawal: number;
-  pending_withdrawal: number;
   bank_account: BankAccount | null;
-  recent: WalletTx[];
 };
 
+/** Lần rút tiền: thành công ngay (giả lập chuyển khoản), mã giao dịch dạng SANDBOX-WD-... */
 export type Withdrawal = {
   id: number;
   amount: number;
   bank_name: string;
   account_number: string;
   account_holder: string;
-  status: 'pending' | 'completed' | 'rejected';
-  transaction_code: string | null;
-  note: string | null;
+  status: 'completed';
+  transaction_code: string;
   created_at: string;
-  processed_at: string | null;
+  processed_at: string;
 };
 
 // ---------- Đánh giá ----------
@@ -356,7 +359,7 @@ export type AppNotification = {
   body: string | null;
   /** order | offer | quote | chat | payment | review | verification */
   type: string;
-  data: { order_id?: number; offer_id?: number; quote_id?: number; withdrawal_id?: number; complaint_id?: number; kind?: string } | null;
+  data: { order_id?: number; offer_id?: number; quote_id?: number; withdrawal_id?: number; kind?: string } | null;
   is_read: boolean;
   created_at: string;
 };

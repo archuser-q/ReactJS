@@ -6,7 +6,6 @@ export type OrderRow = {
   id: string
   code: string
   status: OrderStatus
-  matching_mode: 'instant' | 'batch'
   created_at: string
   scheduled_at: string | null
   address_text: string
@@ -32,7 +31,6 @@ export type OrderDetail = {
     id: string
     code: string
     status: OrderStatus
-    matching_mode: 'instant' | 'batch'
     address_text: string
     description: string | null
     image_urls: string[]
@@ -84,35 +82,23 @@ export type OrderDetail = {
   photos: { id: string; kind: 'before' | 'after'; url: string; created_at: string }[]
   /** Các lời mời bộ điều phối đã gửi cho thợ */
   offers: OrderOffer[]
-  /** Vết di chuyển của thợ khi làm đơn (app thợ gửi ~20 giây / điểm) */
-  trail: { lat: number; lng: number; recorded_at: string }[]
-  /** Hàng đợi ghép cặp (chỉ có khi đơn đang tìm thợ) */
-  dispatch: {
-    mode: 'instant' | 'batch' | 'auto'
-    rounds: number
-    offers_sent: number
-    last_candidates: number | null
-    next_attempt_at: string
-    last_attempt_at: string | null
-    deadline_at: string
-    created_at: string
-  } | null
 }
 
 export type QuoteStatus = 'pending' | 'approved' | 'rejected' | 'cancelled'
-export type OfferStatus = 'offered' | 'accepted' | 'rejected' | 'expired' | 'cancelled'
+export type OfferStatus = 'offered' | 'accepted' | 'rejected' | 'expired' | 'closed' | 'cancelled'
 
+/** 1 lời mời bộ điều phối gửi cho thợ (bảng order_offers, phần ghép cặp của thành viên B) */
 export type OrderOffer = {
   id: string
   worker_id: string
   worker_name: string
-  mode: 'instant' | 'batch'
-  round: number
+  /** Hạng của thợ trong danh sách ứng viên của đơn (1 = điểm cao nhất) */
   rank_position: number | null
   score: number
   distance_km: number | null
   status: OfferStatus
-  reason: string | null
+  /** Lý do khi thợ đã nhận rồi huỷ (status = cancelled) */
+  cancel_reason: string | null
   offered_at: string
   expires_at: string
   responded_at: string | null

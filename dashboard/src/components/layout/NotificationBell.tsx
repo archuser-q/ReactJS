@@ -7,7 +7,6 @@ import { getPending } from '../../api/dashboard'
 import type { PendingCounts } from '../../api/dashboard'
 import { listNotifications, markAllNotificationsRead, markNotificationRead } from '../../api/notifications'
 import type { AdminNotification } from '../../api/notifications'
-import { formatMoney } from '../../constants/order'
 import { ago } from '../../constants/monitor'
 
 const REFRESH_MS = 30_000
@@ -42,14 +41,6 @@ export default function NotificationBell() {
   const todos: Todo[] = pending
     ? ([
         { key: 'w', label: 'Hồ sơ thợ cần duyệt', count: pending.workers_to_review, to: '/workers' },
-        {
-          key: 'wd',
-          label: `Lệnh rút tiền chờ duyệt${pending.withdrawals_pending ? ` (${formatMoney(pending.withdrawals_pending_amount)})` : ''}`,
-          count: pending.withdrawals_pending,
-          to: '/finance',
-        },
-        { key: 'c', label: 'Khiếu nại của khách', count: pending.complaints_open, to: '/complaints' },
-        { key: 'r', label: 'Báo cáo sự cố của thợ', count: pending.reports_open, to: '/complaints' },
         { key: 'm', label: 'Đơn chờ thợ quá 5 phút', count: pending.orders_waiting_long, to: '/monitor' },
       ] as Todo[]).filter((t) => t.count > 0)
     : []

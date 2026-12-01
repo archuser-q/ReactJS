@@ -1,22 +1,14 @@
 import { Card, Col, Row, Statistic, Typography } from 'antd'
-import { AlertOutlined, ClockCircleOutlined, IdcardOutlined, WalletOutlined } from '@ant-design/icons'
+import { ClockCircleOutlined, IdcardOutlined } from '@ant-design/icons'
 import { useNavigate } from '@tanstack/react-router'
 import type { FileRouteTypes } from '../../routeTree.gen'
 import type { PendingCounts } from '../../api/dashboard'
-import { formatMoney } from '../../constants/order'
 
-/** Việc cần admin xử lý — phát sinh từ app thợ (hồ sơ, rút tiền, báo cáo sự cố) và app khách (khiếu nại) */
+/** Việc cần admin xử lý: hồ sơ thợ chờ duyệt (app thợ) và đơn đang tìm thợ */
 export default function PendingTasks({ pending }: { pending: PendingCounts }) {
   const navigate = useNavigate()
   const items: { title: string; value: number; icon: React.ReactNode; to: FileRouteTypes['to']; sub?: string }[] = [
     { title: 'Hồ sơ thợ cần duyệt', value: pending.workers_to_review, icon: <IdcardOutlined />, to: '/workers' },
-    {
-      title: 'Lệnh rút tiền chờ duyệt',
-      value: pending.withdrawals_pending,
-      icon: <WalletOutlined />,
-      to: '/finance',
-      sub: pending.withdrawals_pending ? formatMoney(pending.withdrawals_pending_amount) : undefined,
-    },
     { title: 'Đơn đang tìm thợ', value: pending.orders_matching, icon: <ClockCircleOutlined />, to: '/monitor',
       sub: pending.orders_waiting_long ? `${pending.orders_waiting_long} đơn chờ quá 5 phút` : undefined },
   ]

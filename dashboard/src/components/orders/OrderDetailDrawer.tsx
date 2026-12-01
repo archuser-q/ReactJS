@@ -7,7 +7,7 @@ import { cancelOrder, getOrderDetail } from '../../api/orders'
 import type { OrderDetail } from '../../api/orders'
 import type { ApiError } from '../../api/client'
 import {
-  MATCHING_MODE, ORDER_STATUS, PAYMENT_METHOD, PAYMENT_STATUS, QUOTE_STATUS, formatDateTime, formatMoney,
+  ORDER_STATUS, PAYMENT_METHOD, PAYMENT_STATUS, QUOTE_STATUS, formatDateTime, formatMoney,
 } from '../../constants/order'
 import CancelOrderModal from './CancelOrderModal'
 import OrderMatchingCard from './OrderMatchingCard'
@@ -80,7 +80,6 @@ export default function OrderDetailDrawer({ orderId, onClose, onChanged }: Props
         <Flex vertical gap={16}>
           <Space wrap>
             <Tag color={ORDER_STATUS[o.status].color}>{ORDER_STATUS[o.status].label}</Tag>
-            <Tag>Ghép cặp: {MATCHING_MODE[o.matching_mode]}</Tag>
             {o.safety_checked_at && <Tag color="green">Thợ đã kiểm tra an toàn điện lúc {formatDateTime(o.safety_checked_at)}</Tag>}
           </Space>
 

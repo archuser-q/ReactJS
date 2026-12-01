@@ -22,6 +22,7 @@ import type {
   User,
   Wallet,
   WalletTx,
+  WalletTxKind,
   WorkerDocument,
   WorkerMe,
   WorkerSkill,
@@ -39,6 +40,7 @@ export const api = {
   // ---------- Đăng nhập ----------
   login: (identifier: string, password: string) =>
     http.post<LoginResult>(`${W}/auth/login`, { identifier: identifier.trim(), password }),
+  //Hàm register (2 dòng dưới): Hàm register nhận vào họ tên, email, mật khẩu, rồi gửi POST tới địa chỉ /worker/auth/register, kèm đúng dữ liệu đó (email bỏ dấu cách thừa)
   register: (data: { full_name: string; email: string; password: string }) =>
     http.post<LoginResult>(`${W}/auth/register`, { ...data, email: data.email.trim() }),
   me: async () => (await http.get<{ user: User }>(`${W}/auth/me`)).user,
@@ -50,7 +52,9 @@ export const api = {
     http.post<{ message: string }>(`${W}/auth/change-password`, { old_password: oldPassword, new_password: newPassword }),
 
   // ---------- Hồ sơ & xác minh ----------
+  // Hàm workerMe (dòng dưới): Hàm workerMe gửi GET tới địa chỉ /worker/me để lấy hồ sơ thợ về
   workerMe: () => http.get<WorkerMe>(`${W}/me`),
+  // Hàm updateProfile (7 dòng dưới): Hàm updateProfile nhận 5 thông tin muốn sửa: họ tên (full_name), số điện thoại (phone), ảnh đại diện (avatar_url), giới thiệu bản thân (bio), số năm kinh nghiệm (experience_years), rồi gửi PATCH tới /worker/profile để máy chủ sửa hồ sơ
   updateProfile: (data: {
     full_name?: string;
     phone?: string;
@@ -59,6 +63,7 @@ export const api = {
     experience_years?: number;
   }) => http.patch<WorkerMe>(`${W}/profile`, data),
   /** Chọn nhóm dịch vụ nhận làm; số năm kinh nghiệm lấy theo hồ sơ (1 con số chung) */
+  // Hàm setSkills (dòng dưới): gửi danh sách các nhóm thợ vừa tick lên máy chủ, qua PUT /api/worker/skills, để máy chủ lưu lại
   setSkills: (categoryIds: number[]) => http.put<WorkerSkill[]>(`${W}/skills`, { category_ids: categoryIds }),
   addDocument: (docType: DocType, fileUrl: string) =>
     http.post<WorkerDocument>(`${W}/documents`, { doc_type: docType, file_url: fileUrl }),
@@ -93,9 +98,10 @@ export const api = {
   earningsSummary: (period: Period) => http.get<EarningSummary>(`${W}/earnings/summary`, { period }),
   earnings: (page = 1, pageSize = 20) => http.get<Paginated<EarningItem>>(`${W}/earnings`, { page, pageSize }),
   wallet: () => http.get<Wallet>(`${W}/wallet`),
-  walletTransactions: (page = 1) => http.get<Paginated<WalletTx>>(`${W}/wallet/transactions`, { page, pageSize: 30 }),
+  //lịch sử ví theo tab: kind = all (Toàn bộ) / in (Tiền vào) / out (Tiền rút)
+  walletTransactions: (kind: WalletTxKind, page = 1) => http.get<Paginated<WalletTx>>(`${W}/wallet/transactions`, { kind, page, pageSize: 30 }),
+  //rút tiền về ngân hàng: thành công ngay (giả lập chuyển khoản), trả về mã giao dịch
   withdraw: (amount: number) => http.post<Withdrawal>(`${W}/wallet/withdrawals`, { amount }),
-  withdrawals: (page = 1) => http.get<Paginated<Withdrawal>>(`${W}/wallet/withdrawals`, { page, pageSize: 20 }),
 
   // ---------- Đánh giá ----------
   reviews: (rating: number | null, page = 1) => http.get<ReviewsPage>(`${W}/reviews`, { rating: rating ?? undefined, page, pageSize: 20 }),
@@ -131,7 +137,6 @@ export const qk = {
   earningItems: ['earningItems'] as const,
   wallet: ['wallet'] as const,
   walletTx: ['walletTx'] as const,
-  withdrawals: ['withdrawals'] as const,
   reviews: (rating: number | null) => ['reviews', rating] as const,
   notifications: ['notifications'] as const,
   catalog: ['catalog'] as const,

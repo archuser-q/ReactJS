@@ -37,12 +37,8 @@ export const OFFER_STATUS: Record<OfferStatus, { label: string; color: string }>
   accepted: { label: 'Đã nhận', color: 'success' },
   rejected: { label: 'Thợ từ chối', color: 'error' },
   expired: { label: 'Hết giờ', color: 'default' },
+  closed: { label: 'Đơn đã có thợ khác nhận / bị huỷ', color: 'default' },
   cancelled: { label: 'Thợ huỷ sau khi nhận', color: 'volcano' },
-}
-
-export const MATCHING_MODE: Record<'instant' | 'batch', string> = {
-  instant: 'Tức thời',
-  batch: 'Theo lô',
 }
 
 export const formatMoney = (v: number | null | undefined) => (v == null ? '—' : `${v.toLocaleString('vi-VN')} ₫`)
