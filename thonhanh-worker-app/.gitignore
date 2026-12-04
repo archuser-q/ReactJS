@@ -1,7 +1,0 @@
-node_modules/
-.expo/
-*.log
-.env
-.env.local
-ios/
-android/
