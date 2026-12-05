@@ -1,0 +1,208 @@
+// Kiểu dữ liệu khớp với response của backend Node.js (src/services/customer/*.service.js)
+// và bảng trong migrations/1792036223715_init-schema.sql.
+// Thời gian dạng ISO có múi giờ, VD "2026-10-17T05:22:45.480Z": hiển thị đổi sang giờ VN (utils/format).
+
+export type User = {
+  id: number;
+  phone: string | null;
+  email: string | null;
+  full_name: string;
+  avatar_url: string | null;
+  role: 'customer' | 'worker' | 'admin';
+  status: 'active' | 'locked' | 'deleted';
+  created_at: string;
+};
+
+export type AuthResult = { token: string; user: User };
+
+/** Danh sách có phân trang (giống bên web quản trị): { items, total, page, pageSize } */
+export type Paginated<T> = { items: T[]; total: number; page: number; pageSize: number };
+
+export type CatalogService = {
+  id: number;
+  category_id: number;
+  category_name: string;
+  name: string;
+  description: string | null;
+  base_price: number;
+  unit: string;
+};
+
+export type CatalogCategory = {
+  id: number;
+  name: string;
+  description: string | null;
+  sort_order: number;
+  service_count: number;
+};
+
+export type Address = {
+  id: number;
+  label: string | null;
+  address_text: string;
+  lat: number;
+  lng: number;
+  is_default: boolean;
+  created_at: string;
+};
+
+/** Trùng enum order_status trong database */
+export type OrderStatus =
+  | 'pending'
+  | 'matching'
+  | 'accepted'
+  | 'on_the_way'
+  | 'arrived'
+  | 'in_progress'
+  | 'completed'
+  | 'cancelled';
+
+export type OrderGroup = 'active' | 'completed' | 'cancelled';
+
+export type WorkerBrief = {
+  id: number;
+  full_name: string;
+  phone: string | null;
+  avatar_url: string | null;
+  rating_avg: number; // 0..5
+  rating_count: number;
+  total_jobs: number;
+  experience_years: number;
+};
+
+export type OrderItem = {
+  id: number;
+  code: string;
+  status: OrderStatus;
+  service_id: number;
+  service_name: string;
+  category_name: string;
+  address_text: string;
+  lat: number;
+  lng: number;
+  description: string | null;
+  image_urls: string[];
+  estimated_price: number;
+  extra_amount: number;
+  final_price: number | null;
+  total_amount: number;
+  created_at: string;
+  accepted_at: string | null;
+  started_at: string | null;
+  completed_at: string | null;
+  cancelled_at: string | null;
+  cancel_reason: string | null;
+  /** Lúc thợ xác nhận kiểm tra an toàn điện trước khi sửa */
+  safety_checked_at: string | null;
+  has_review: boolean;
+  worker: WorkerBrief | null;
+};
+
+export type ExtraQuote = {
+  id: number;
+  description: string;
+  amount: number;
+  /** cancelled = thợ đã rút lại báo giá */
+  status: 'pending' | 'approved' | 'rejected' | 'cancelled';
+  created_at: string;
+  responded_at: string | null;
+};
+
+/** Ảnh trước / sau khi sửa do thợ chụp */
+export type OrderPhoto = { id: number; kind: 'before' | 'after'; url: string; created_at: string };
+
+/** Đang tìm thợ: giờ hệ thống tự huỷ đơn nếu vẫn chưa có thợ nhận */
+export type SearchingInfo = {
+  deadline_at: string | null;
+};
+
+/** Thợ Nhanh không nhận tiền mặt: chỉ MoMo / VNPay (sandbox) */
+export type PaymentMethod = 'momo' | 'vnpay';
+
+export type Payment = {
+  id: number;
+  order_id?: number;
+  amount: number;
+  method: PaymentMethod;
+  status: 'pending' | 'success' | 'failed';
+  provider_txn_id: string | null;
+  created_at: string;
+  paid_at: string | null;
+};
+
+export type Review = { id: number; rating: number; comment: string | null; created_at: string };
+
+
+export type OrderDetail = OrderItem & {
+  searching: SearchingInfo | null;
+  photos: OrderPhoto[];
+  history: { from_status: OrderStatus | null; to_status: OrderStatus; note: string | null; created_at: string }[];
+  extra_quotes: ExtraQuote[];
+  payments: Payment[];
+  review: Review | null;
+  can_cancel: boolean;
+  can_pay: boolean;
+  can_review: boolean;
+};
+
+export type Tracking = {
+  order_id: number;
+  status: OrderStatus;
+  destination_lat: number;
+  destination_lng: number;
+  worker_lat: number | null;
+  worker_lng: number | null;
+  location_updated_at: string | null;
+};
+
+export type Message = {
+  id: number;
+  order_id: number;
+  sender_id: number;
+  content: string | null;
+  image_url: string | null;
+  is_read: boolean;
+  created_at: string;
+};
+
+export type WorkerPublic = {
+  id: number;
+  full_name: string;
+  avatar_url: string | null;
+  bio: string | null;
+  experience_years: number;
+  rating_avg: number;
+  rating_count: number;
+  total_jobs: number;
+  verified: boolean;
+  skills: string[];
+  recent_reviews: { rating: number; comment: string | null; customer_name: string; created_at: string }[];
+};
+
+export type MyReview = {
+  id: number;
+  order_id: number;
+  order_code: string;
+  worker_id: number;
+  worker_name: string;
+  service_name: string;
+  rating: number;
+  comment: string | null;
+  created_at: string;
+};
+
+export type MyPayment = Payment & { order_id: number; order_code: string; service_name: string };
+
+export type AppNotification = {
+  id: number;
+  title: string;
+  body: string | null;
+  type: string;
+  data: { order_id?: number; [k: string]: unknown } | null;
+  is_read: boolean;
+  created_at: string;
+};
+
+/** Sự kiện realtime server đẩy về (src/realtime/socket.js ở backend) */
+export type OrderUpdatedEvent = { order_id: number; status: OrderStatus };
+export type WorkerLocationEvent = { order_id: number; lat: number; lng: number; updated_at: string };
