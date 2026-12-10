@@ -9,7 +9,7 @@ export type User = {
   full_name: string;
   avatar_url: string | null;
   role: 'customer' | 'worker' | 'admin';
-  status: 'active' | 'locked' | 'deleted';
+  status: 'active' | 'locked';
   created_at: string;
 };
 
