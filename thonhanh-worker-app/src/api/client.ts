@@ -9,6 +9,8 @@ import { apiUrl } from '../config/env';
 
 const TIMEOUT_MS = 15000;
 const UPLOAD_TIMEOUT_MS = 60000;
+const UPLOAD_RETRIES = 2; // rớt kết nối khi gửi ảnh thì tự gửi lại tối đa 2 lần
+const UPLOAD_RETRY_DELAY_MS = 1000; // chờ 1 giây trước mỗi lần gửi lại
 
 let token: string | null = null;
 let onUnauthorized: (() => void) | null = null;
@@ -152,20 +154,34 @@ function xhrPost(path: string, form: FormData, timeout: number): Promise<{ statu
       }
       resolve({ status: xhr.status, body });
     };
-    xhr.onerror = () => reject(new ApiError(networkMessage(base), 0));
+    // rớt kết nối giữa chừng: đánh dấu dropped để uploadImage biết mà gửi lại (hết giờ chờ thì không gửi lại)
+    xhr.onerror = () => reject(Object.assign(new ApiError(networkMessage(base), 0), { dropped: true }));
     xhr.ontimeout = () => reject(new ApiError('Mạng chậm, gửi ảnh quá lâu. Thử lại hoặc chọn ảnh khác.', 0));
     xhr.send(form);
   });
 }
 
+/** Gửi ảnh lên POST /api/uploads; rớt kết nối thì chờ 1 giây rồi gửi lại, tối đa UPLOAD_RETRIES lần */
+async function postImage(uri: string, name: string, type: string): Promise<{ status: number; body: unknown }> {
+  for (let attempt = 0; ; attempt++) {
+    const form = new FormData(); // tạo form mới cho mỗi lần gửi
+    form.append('file', { uri, name, type } as unknown as Blob);
+    try {
+      return await xhrPost('/uploads', form, UPLOAD_TIMEOUT_MS);
+    } catch (e) {
+      const dropped = (e as { dropped?: boolean }).dropped === true;
+      if (!dropped || attempt >= UPLOAD_RETRIES) throw e; // lỗi khác, hoặc đã gửi lại đủ số lần: báo lỗi như cũ
+      await new Promise((r) => setTimeout(r, UPLOAD_RETRY_DELAY_MS));
+    }
+  }
+}
+
 /** Tải ảnh lên POST /api/uploads, trả về URL công khai */
 export async function uploadImage(original: LocalImage): Promise<string> {
   const img = await shrink(original);
-  const form = new FormData();
   const name = img.fileName || `photo-${Date.now()}.jpg`;
   const type = img.mimeType || 'image/jpeg';
-  form.append('file', { uri: img.uri, name, type } as unknown as Blob);
-  const { status, body } = await xhrPost('/uploads', form, UPLOAD_TIMEOUT_MS);
+  const { status, body } = await postImage(img.uri, name, type);
   if (status < 200 || status >= 300) {
     if (status === 401 && token && onUnauthorized) onUnauthorized();
     throw new ApiError(errorMessage(body, status), status);
