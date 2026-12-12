@@ -59,11 +59,6 @@ export const listServices = async (params: { categoryId?: number; search?: strin
   return data.items
 }
 
-export const createService = async (input: ServiceInput) => {
-  const { data } = await api.post<Message>('/admin/services', input)
-  return data
-}
-
 export const updateService = async (id: number, input: ServiceInput) => {
   const { data } = await api.patch<Message>(`/admin/services/${id}`, input)
   return data

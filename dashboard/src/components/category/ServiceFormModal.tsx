@@ -3,29 +3,24 @@ import { Form, Input, InputNumber, Modal, Select } from 'antd'
 import type { Category, Service, ServiceInput } from '../../api/catalog'
 
 type Props = {
-  open: boolean
   editing: Service | null
   categories: Category[]
-  defaultCategoryId?: number
   loading: boolean
   onCancel: () => void
   onSubmit: (values: ServiceInput) => void
 }
 
-export default function ServiceFormModal({ open, editing, categories, defaultCategoryId, loading, onCancel, onSubmit }: Props) {
+export default function ServiceFormModal({ editing, categories, loading, onCancel, onSubmit }: Props) {
   const [form] = Form.useForm<ServiceInput>()
 
   useEffect(() => {
-    if (!open) return
-    form.setFieldsValue(
-      editing ?? { category_id: defaultCategoryId, name: '', description: '', base_price: undefined, unit: 'lần' },
-    )
-  }, [open, editing, defaultCategoryId, form])
+    if (editing) form.setFieldsValue(editing)
+  }, [editing, form])
 
   return (
     <Modal
-      title={editing ? 'Sửa dịch vụ' : 'Thêm dịch vụ'}
-      open={open}
+      title="Sửa dịch vụ"
+      open={!!editing}
       okText="Lưu"
       cancelText="Hủy"
       okButtonProps={{ loading }}
