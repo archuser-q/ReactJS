@@ -77,17 +77,16 @@ export default function ServicePanel({ categories, categoryId, onChanged }: Prop
       align: 'right',
       render: (v: number, s) => `${v.toLocaleString('vi-VN')} ₫ / ${s.unit}`,
     },
-    { title: 'Số đơn', dataIndex: 'order_count', align: 'right' },
     {
-      title: 'Bật',
-      dataIndex: 'is_active',
-      render: (active: boolean, s) => (
-        <Switch size="small" checked={active} onChange={(checked) => run(() => updateService(s.id, { is_active: checked }))} />
-      ),
-    },
-    {
+      title: 'Hành động',
+      dataIndex: 'edit',
+      align:'right',
       key: 'edit',
-      render: (_, s) => <Button size="small" type="text" icon={<EditOutlined />} onClick={() => setEditing(s)} />,
+      render: (_, s) => (
+        <Button size="small" icon={<EditOutlined />} onClick={() => setEditing(s)}>
+          Sửa
+        </Button>
+      ),
     },
   ]
 
