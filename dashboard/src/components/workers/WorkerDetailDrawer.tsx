@@ -18,7 +18,7 @@ import WorkerReviewsTab from './WorkerReviewsTab'
 import WorkerWalletTab from './WorkerWalletTab'
 import OrderDetailDrawer from '../orders/OrderDetailDrawer'
 
-type TabKey = 'profile' | 'orders' | 'reviews' | 'issues' | 'wallet'
+type TabKey = 'profile' | 'orders' | 'reviews' | 'wallet'
 
 type Props = { workerId: string | null; onClose: () => void; onChanged: () => void }
 
