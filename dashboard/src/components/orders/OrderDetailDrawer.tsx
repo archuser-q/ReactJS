@@ -39,24 +39,7 @@ export default function OrderDetailDrawer({ orderId, onClose, onChanged }: Props
     }
   }, [orderId, load])
 
-  const handleCancel = async (reason: string) => {
-    if (!orderId) return
-    setCancelling(true)
-    try {
-      const res = await cancelOrder(orderId, reason)
-      message.success(res.message)
-      setCancelOpen(false)
-      onChanged()
-      load(orderId)
-    } catch (e) {
-      message.error((e as ApiError).message)
-    } finally {
-      setCancelling(false)
-    }
-  }
-
   const o = data?.order
-  const canCancel = o && !['completed', 'cancelled'].includes(o.status)
 
   return (
     <Drawer
@@ -64,13 +47,6 @@ export default function OrderDetailDrawer({ orderId, onClose, onChanged }: Props
       size="large"
       open={!!orderId}
       onClose={onClose}
-      extra={
-        canCancel && (
-          <Button danger icon={<StopOutlined />} onClick={() => setCancelOpen(true)}>
-            Hủy đơn
-          </Button>
-        )
-      }
     >
       {loading || !data || !o ? (
         <Skeleton active paragraph={{ rows: 12 }} />
