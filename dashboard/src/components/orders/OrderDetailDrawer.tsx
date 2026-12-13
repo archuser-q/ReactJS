@@ -9,7 +9,6 @@ import type { ApiError } from '../../api/client'
 import {
   ORDER_STATUS, PAYMENT_METHOD, PAYMENT_STATUS, QUOTE_STATUS, formatDateTime, formatMoney,
 } from '../../constants/order'
-import CancelOrderModal from './CancelOrderModal'
 import OrderPhotosCard from './OrderPhotosCard'
 import OrderTrailMap from './OrderTrailMap'
 
@@ -208,13 +207,6 @@ export default function OrderDetailDrawer({ orderId, onClose, onChanged }: Props
           </Card>
         </Flex>
       )}
-
-      <CancelOrderModal
-        open={cancelOpen}
-        loading={cancelling}
-        onCancel={() => setCancelOpen(false)}
-        onSubmit={handleCancel}
-      />
     </Drawer>
   )
 }
