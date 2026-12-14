@@ -8,7 +8,6 @@ type MenuItem = Required<MenuProps>['items'][number] & {key:FileRouteTypes['to']
 
 const items: MenuItem[] = [
   { key: '/', icon: <DashboardOutlined />, label: 'Tổng quan' },
-  { key: '/monitor', icon: <EnvironmentOutlined />, label: 'Bản đồ giám sát' },
   { key: '/users', icon: <UserOutlined />, label: 'Khách hàng' },
   { key: '/workers', icon: <ToolOutlined />, label: 'Thợ' },
   { key: '/services', icon: <AppstoreOutlined />, label: 'Dịch vụ' },

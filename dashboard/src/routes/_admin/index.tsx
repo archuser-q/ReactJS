@@ -20,10 +20,6 @@ function DashboardPage() {
     <Flex vertical gap={16}>
       <Typography.Title level={3}>Tổng quan</Typography.Title>
       <StatCards stats={stats} />
-      <Typography.Title level={5} style={{ margin: 0 }}>
-        Việc cần xử lý
-      </Typography.Title>
-      <PendingTasks pending={pending} />
       <RecentOrdersTable orders={recentOrders} />
     </Flex>
   )

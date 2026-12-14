@@ -13,7 +13,6 @@ import { Route as AdminRouteImport } from './routes/_admin'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AdminIndexRouteImport } from './routes/_admin/index'
 import { Route as AdminFinanceRouteImport } from './routes/_admin/finance'
-import { Route as AdminMonitorRouteImport } from './routes/_admin/monitor'
 import { Route as AdminOrdersRouteImport } from './routes/_admin/orders'
 import { Route as AdminReportsRouteImport } from './routes/_admin/reports'
 import { Route as AdminServicesRouteImport } from './routes/_admin/services'
@@ -37,11 +36,6 @@ const AdminIndexRoute = AdminIndexRouteImport.update({
 const AdminFinanceRoute = AdminFinanceRouteImport.update({
   id: '/finance',
   path: '/finance',
-  getParentRoute: () => AdminRoute,
-} as any)
-const AdminMonitorRoute = AdminMonitorRouteImport.update({
-  id: '/monitor',
-  path: '/monitor',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminOrdersRoute = AdminOrdersRouteImport.update({
@@ -74,7 +68,6 @@ export interface FileRoutesByFullPath {
   '/': typeof AdminIndexRoute
   '/login': typeof LoginRoute
   '/finance': typeof AdminFinanceRoute
-  '/monitor': typeof AdminMonitorRoute
   '/orders': typeof AdminOrdersRoute
   '/reports': typeof AdminReportsRoute
   '/services': typeof AdminServicesRoute
@@ -84,7 +77,6 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/finance': typeof AdminFinanceRoute
-  '/monitor': typeof AdminMonitorRoute
   '/orders': typeof AdminOrdersRoute
   '/reports': typeof AdminReportsRoute
   '/services': typeof AdminServicesRoute
@@ -97,7 +89,6 @@ export interface FileRoutesById {
   '/_admin': typeof AdminRouteWithChildren
   '/login': typeof LoginRoute
   '/_admin/finance': typeof AdminFinanceRoute
-  '/_admin/monitor': typeof AdminMonitorRoute
   '/_admin/orders': typeof AdminOrdersRoute
   '/_admin/reports': typeof AdminReportsRoute
   '/_admin/services': typeof AdminServicesRoute
@@ -111,7 +102,6 @@ export interface FileRouteTypes {
     | '/'
     | '/login'
     | '/finance'
-    | '/monitor'
     | '/orders'
     | '/reports'
     | '/services'
@@ -121,7 +111,6 @@ export interface FileRouteTypes {
   to:
     | '/login'
     | '/finance'
-    | '/monitor'
     | '/orders'
     | '/reports'
     | '/services'
@@ -133,7 +122,6 @@ export interface FileRouteTypes {
     | '/_admin'
     | '/login'
     | '/_admin/finance'
-    | '/_admin/monitor'
     | '/_admin/orders'
     | '/_admin/reports'
     | '/_admin/services'
@@ -177,13 +165,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminFinanceRouteImport
       parentRoute: typeof AdminRoute
     }
-    '/_admin/monitor': {
-      id: '/_admin/monitor'
-      path: '/monitor'
-      fullPath: '/monitor'
-      preLoaderRoute: typeof AdminMonitorRouteImport
-      parentRoute: typeof AdminRoute
-    }
     '/_admin/orders': {
       id: '/_admin/orders'
       path: '/orders'
@@ -224,7 +205,6 @@ declare module '@tanstack/react-router' {
 
 interface AdminRouteChildren {
   AdminFinanceRoute: typeof AdminFinanceRoute
-  AdminMonitorRoute: typeof AdminMonitorRoute
   AdminOrdersRoute: typeof AdminOrdersRoute
   AdminReportsRoute: typeof AdminReportsRoute
   AdminServicesRoute: typeof AdminServicesRoute
@@ -235,7 +215,6 @@ interface AdminRouteChildren {
 
 const AdminRouteChildren: AdminRouteChildren = {
   AdminFinanceRoute: AdminFinanceRoute,
-  AdminMonitorRoute: AdminMonitorRoute,
   AdminOrdersRoute: AdminOrdersRoute,
   AdminReportsRoute: AdminReportsRoute,
   AdminServicesRoute: AdminServicesRoute,
